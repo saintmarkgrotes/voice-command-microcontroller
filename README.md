@@ -29,7 +29,7 @@ Phone (React Native)  ──HTTP + token──►  Flask backend  ──encrypte
 
 - **Node.js** 22.13+ (22.x) or 24.3+, and npm
 - **Python** 3.10 or newer (for the backend)
-- The **Expo Go** app on your phone, or an Android emulator / iOS simulator
+- The **Expo Go** app compatible with SDK 58 on your phone, or an Android emulator / iOS simulator
 - Your phone and computer on the **same Wi-Fi** (when using the real backend on a phone)
 
 ## Quick start A: try the app with no backend
@@ -209,9 +209,12 @@ The backend still simulates device state and the voice input is typed. Follow th
 Device state and rate limits are held in one process; multiple workers would have separate
 state and limits.
 
-`test-renderer` is constrained to `~1.2.0` to match the app's React 19.2 release and
-`react-reconciler` 0.33.x. Keep the tilde range: a caret would allow the 1.3.x renderer,
-which targets React 19.3. See the maintainer's
+The app uses Expo SDK 58, React Native 0.88, and React 19.3. After upgrading, restart Metro
+with `npx expo start -c` and rebuild any existing development builds to update native modules.
+
+`test-renderer` is constrained to `~1.3.0` to match the app's React 19.3 release and
+`react-reconciler` 0.34.x. Keep the tilde range to avoid a renderer targeting a different
+React release. See the maintainer's
 [compatibility guide](https://github.com/mdjastrzebski/test-renderer/blob/main/docs/versioning.md)
 when changing React versions. Use `npm ci` to install the committed dependency versions.
 
