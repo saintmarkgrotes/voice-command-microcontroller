@@ -88,13 +88,13 @@ export default function useDevices() {
 
   // Accepts a COMMAND_TYPES value. Resolves after the request finishes.
   const sendCommand = useCallback(async (command) => {
-    if (inFlight.current) return; // ignore rapid double taps
+    if (inFlight.current) return false; // ignore rapid double taps
     inFlight.current = true;
     setPendingCommand(command);
 
     try {
       const result = await submitCommand(command);
-      if (!isMounted.current) return;
+      if (!isMounted.current) return false;
 
       commandCount.current += 1;
       setStates((previous) => ({
@@ -108,8 +108,9 @@ export default function useDevices() {
         commandId: result.commandId,
         encryptedPayload: result.encryptedPayload,
       });
+      return true;
     } catch (error) {
-      if (!isMounted.current) return;
+      if (!isMounted.current) return false;
       if (CONNECTION_ERROR_CODES.includes(error.code)) {
         setConnection("disconnected");
       }
@@ -118,6 +119,7 @@ export default function useDevices() {
         code: error.code,
         message: getUserMessage(error),
       });
+      return false;
     } finally {
       inFlight.current = false;
       if (isMounted.current) {
@@ -125,6 +127,20 @@ export default function useDevices() {
       }
     }
   }, []);
+
+  // A scene is just several normal commands sent one after another. Every command
+  // still goes through sendCommand, so the backend validates each one; the first
+  // failure stops the rest.
+  const runScene = useCallback(
+    async (commands) => {
+      for (const command of commands) {
+        const ok = await sendCommand(command);
+        if (!ok) return false;
+      }
+      return true;
+    },
+    [sendCommand],
+  );
 
   return {
     devices: toDeviceViews(states),
@@ -134,6 +150,7 @@ export default function useDevices() {
     isRefreshing,
     lastResult,
     sendCommand,
+    runScene,
     refresh,
     onRefresh,
     isMockMode: config.useMockApi,
