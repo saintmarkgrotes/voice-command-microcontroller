@@ -1,116 +1,153 @@
-import { RefreshControl, ScrollView, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useState } from "react";
+import { Pressable, View } from "react-native";
 
-import AccountStatus from "../components/AccountStatus";
-import CommandResult from "../components/CommandResult";
-import ConnectionStatus from "../components/ConnectionStatus";
-import DeviceCard from "../components/DeviceCard";
-import Header from "../components/Header";
-import MockVoiceInput from "../components/MockVoiceInput";
+import Card from "../components/Card";
+import GradientBox from "../components/GradientBox";
+import Icon from "../components/Icon";
+import IconButton from "../components/IconButton";
 import OfflineBanner from "../components/OfflineBanner";
-import SectionCard from "../components/SectionCard";
-import SecurityStatus from "../components/SecurityStatus";
-import VoiceCommandButton from "../components/VoiceCommandButton";
-import VoiceFeedback from "../components/VoiceFeedback";
+import RoomCard from "../components/RoomCard";
+import Screen from "../components/Screen";
+import Text from "../components/Text";
+import { SCENES } from "../constants/scenes";
 import { useAuth } from "../context/AuthContext";
-import useDevices from "../hooks/useDevices";
-import useVoiceCommand from "../hooks/useVoiceCommand";
+import { useDevicesContext } from "../context/DevicesContext";
+import { buildRooms, roomCommands } from "../utils/rooms";
 
-export default function HomeScreen() {
-  const {
-    devices,
-    connection,
-    isSending,
-    pendingCommand,
-    isRefreshing,
-    lastResult,
-    sendCommand,
-    onRefresh,
-    isMockMode,
-  } = useDevices();
-  const { user, canControl, signOut } = useAuth();
+function greetingFor(date = new Date()) {
+  const hour = date.getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
 
-  // Voice and buttons share ONE command flow: a recognized phrase becomes a
-  // COMMAND_TYPES value and goes through sendCommand, exactly like a button press.
-  const voice = useVoiceCommand({ onCommand: sendCommand });
+export default function HomeScreen({ navigation }) {
+  const { devices, connection, isSending, isRefreshing, runScene, onRefresh, isMockMode } =
+    useDevicesContext();
+  const { user, canControl } = useAuth();
+  const [busyId, setBusyId] = useState(null);
 
   // Viewers can see device status but cannot send commands (the backend enforces this too).
   const controlsDisabled = isSending || !canControl;
+  const name = !isMockMode && user?.username ? `, ${user.username}` : "";
+  const rooms = buildRooms(devices);
+
+  const run = async (id, commands) => {
+    setBusyId(id);
+    try {
+      await runScene(commands);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-950">
-      <ScrollView
-        // max-w keeps the dashboard readable on tablets
-        contentContainerClassName="w-full max-w-xl self-center px-4 pb-10"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          // tintColor / colors / progressBackgroundColor are native props, not styles
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={onRefresh}
-            tintColor="#22d3ee"
-            colors={["#22d3ee"]}
-            progressBackgroundColor="#0f172a"
-          />
-        }
+    <Screen scroll refreshing={isRefreshing} onRefresh={onRefresh}>
+      <View className="flex-row items-center justify-between">
+        <View>
+          <Text className="text-[13px] text-muted">
+            {greetingFor()}
+            {name}
+          </Text>
+          <Text accessibilityRole="header" className="text-[26px] font-extrabold text-cream">
+            Luxora
+          </Text>
+        </View>
+        <IconButton
+          icon="plus"
+          tone="line"
+          label="Add device"
+          onPress={() => navigation.navigate("AddDevice")}
+        />
+      </View>
+
+      <OfflineBanner visible={connection === "disconnected"} />
+
+      <Pressable
+        onPress={() => navigation.navigate("Voice")}
+        disabled={!canControl}
+        accessibilityRole="button"
+        accessibilityLabel="Start voice command"
+        accessibilityState={{ disabled: !canControl }}
+        className={`mt-[22px] active:opacity-80 ${canControl ? "" : "opacity-50"}`}
       >
-        <Header />
+        <GradientBox
+          from="#2a1f16"
+          to="#1f1a16"
+          className="rounded-[22px] border border-line p-4"
+        >
+          <View className="flex-row items-center gap-3.5">
+            <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-accent">
+              <Icon name="mic" size={26} color="#1a130d" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-base font-bold text-cream">Tap and speak</Text>
+              <Text className="mt-0.5 text-[13px] text-muted">
+                Try “Turn off the fan”
+              </Text>
+            </View>
+          </View>
+        </GradientBox>
+      </Pressable>
 
-        <OfflineBanner visible={connection === "disconnected"} />
-
-        <SectionCard>
-          <VoiceCommandButton
-            isListening={voice.isListening}
-            onPress={voice.toggleListening}
+      <View className="mt-[26px] flex-row items-center justify-between">
+        <Text accessibilityRole="header" className="font-bold text-cream">
+          My Scenes
+        </Text>
+        <Text className="text-[13px] text-muted">See all</Text>
+      </View>
+      <View className="mt-3 flex-row gap-2.5">
+        {SCENES.map((scene) => (
+          <Pressable
+            key={scene.id}
+            onPress={() => run(scene.id, scene.commands)}
             disabled={controlsDisabled}
-            listeningLabel="Type your command below"
-          />
-          {voice.isListening ? (
-            <MockVoiceInput
-              onSubmit={voice.submitTranscript}
-              onCancel={voice.stopListening}
+            accessibilityRole="button"
+            accessibilityLabel={`Scene ${scene.label}`}
+            accessibilityState={{ disabled: controlsDisabled, busy: busyId === scene.id }}
+            className={`flex-1 active:opacity-70 ${
+              controlsDisabled && busyId !== scene.id ? "opacity-50" : ""
+            }`}
+          >
+            <Card className="h-[84px] items-center justify-center gap-2 rounded-[20px]">
+              <Icon name={scene.icon} color="#e8b27a" />
+              <Text className="text-xs text-cream">
+                {busyId === scene.id ? "Running…" : scene.label}
+              </Text>
+            </Card>
+          </Pressable>
+        ))}
+      </View>
+
+      <View className="mt-[26px] flex-row items-center justify-between">
+        <Text accessibilityRole="header" className="font-bold text-cream">
+          Rooms
+        </Text>
+        <Text className="text-[13px] text-muted">
+          {connection === "connected"
+            ? `${devices.length} devices online`
+            : connection === "disconnected"
+              ? "Offline"
+              : "Checking…"}
+        </Text>
+      </View>
+      {canControl ? null : (
+        <Text className="mt-3 text-[13px] text-accent">
+          View only: your account cannot control devices.
+        </Text>
+      )}
+      <View className="mt-3 flex-row flex-wrap gap-2.5">
+        {rooms.map((room) => (
+          <View key={room.id} className="w-[48.5%]">
+            <RoomCard
+              room={room}
               disabled={controlsDisabled}
+              onOpen={() => navigation.navigate("Room", { roomId: room.id })}
+              onToggle={() => run(room.id, roomCommands(room))}
             />
-          ) : null}
-          <VoiceFeedback feedback={voice.feedback} />
-        </SectionCard>
-
-        <SectionCard title="Device Control">
-          {canControl ? null : (
-            <Text className="mb-3 text-sm text-amber-400">
-              View only: your account cannot control devices.
-            </Text>
-          )}
-          {devices.map((device) => (
-            <DeviceCard
-              key={device.id}
-              device={device}
-              onCommand={sendCommand}
-              disabled={controlsDisabled}
-              pendingCommand={pendingCommand}
-            />
-          ))}
-        </SectionCard>
-
-        <SectionCard title="System">
-          <ConnectionStatus status={connection} mock={isMockMode} />
-          <SecurityStatus />
-        </SectionCard>
-
-        <SectionCard title="Account">
-          <AccountStatus
-            user={user}
-            canControl={canControl}
-            isMockMode={isMockMode}
-            onSignOut={() => signOut()}
-          />
-        </SectionCard>
-
-        <SectionCard title="Last Result">
-          <CommandResult result={lastResult} mock={isMockMode} />
-        </SectionCard>
-      </ScrollView>
-    </SafeAreaView>
+          </View>
+        ))}
+      </View>
+    </Screen>
   );
 }
