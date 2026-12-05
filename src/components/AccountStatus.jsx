@@ -1,4 +1,6 @@
-import { View, Text, Pressable } from "react-native";
+import { View, Pressable } from "react-native";
+
+import Text from "./Text";
 
 // Who is signed in, what they may do, and the sign-out button.
 // `user` is { username, role } or null.
@@ -13,17 +15,17 @@ export default function AccountStatus({
   return (
     <View>
       <View className="flex-row items-center justify-between py-1.5">
-        <Text className="text-sm text-slate-400">Account</Text>
-        <Text className="text-sm font-semibold text-slate-200">
+        <Text className="text-sm text-muted">Account</Text>
+        <Text className="text-sm font-semibold text-cream">
           {isMockMode ? "Mock mode (no sign-in)" : user.username}
         </Text>
       </View>
 
       <View className="flex-row items-center justify-between py-1.5">
-        <Text className="text-sm text-slate-400">Access</Text>
+        <Text className="text-sm text-muted">Access</Text>
         <Text
           className={`text-sm font-semibold ${
-            canControl ? "text-emerald-400" : "text-amber-400"
+            canControl ? "text-accent" : "text-amber-400"
           }`}
         >
           {canControl ? "Full control" : "View only"}
@@ -35,9 +37,9 @@ export default function AccountStatus({
           onPress={onSignOut}
           accessibilityRole="button"
           accessibilityLabel="Sign out"
-          className="mt-2 items-center rounded-lg bg-slate-700 py-3 active:opacity-70"
+          className="mt-3 h-[52px] items-center justify-center rounded-[26px] bg-line active:opacity-70"
         >
-          <Text className="text-sm font-bold tracking-wide text-slate-200">
+          <Text className="text-sm font-extrabold text-cream">
             SIGN OUT
           </Text>
         </Pressable>
