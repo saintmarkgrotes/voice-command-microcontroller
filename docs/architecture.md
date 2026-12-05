@@ -74,9 +74,8 @@ src/
     tokenStorage.js         Saves the session in SecureStore (memory fallback)
     voice/                  voiceGrammar.js (words) and commandParser.js (decisions)
   components/               Reusable NativeWind UI pieces (no API calls)
-  screens/                  HomeScreen, LoginScreen, SessionLoadingScreen
-  navigation/AppNavigator.js  Shows Loading, Login or Home depending on sign-in state
-  utils/                    Device defaults/view models, friendly error messages and voice messages
+  screens/                  HomeScreen, RoomScreen, VoiceScreen (modal), CommandsScreen,
+                            AddDeviceScreen, SettingsScreen, LoginScreen, SessionLoadingScreen
 e2e/                        Test that runs the app's API layer against a live backend
 ```
 
