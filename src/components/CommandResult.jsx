@@ -1,4 +1,6 @@
-import { View, Text } from "react-native";
+import { View } from "react-native";
+
+import Text from "./Text";
 
 const preview = (value) =>
   value.length > 24 ? `${value.slice(0, 24)}…` : value;
@@ -6,8 +8,8 @@ const preview = (value) =>
 function Row({ label, value }) {
   return (
     <View className="flex-row justify-between py-0.5">
-      <Text className="text-xs text-slate-400">{label}</Text>
-      <Text className="ml-4 flex-1 text-right font-mono text-xs text-cyan-300">
+      <Text className="text-xs text-muted">{label}</Text>
+      <Text className="ml-4 flex-1 text-right font-mono text-xs text-accent">
         {value}
       </Text>
     </View>
@@ -18,7 +20,7 @@ function Row({ label, value }) {
 // The ciphertext is truncated; this card exists to verify the flow during development.
 export default function CommandResult({ result, mock = false }) {
   if (!result) {
-    return <Text className="text-sm text-slate-400">No command sent yet.</Text>;
+    return <Text className="text-sm text-muted">No command sent yet.</Text>;
   }
 
   if (!result.ok) {
@@ -51,7 +53,7 @@ export default function CommandResult({ result, mock = false }) {
         </Text>
       ) : null}
 
-      <View className="mt-3 rounded-lg bg-slate-950 p-3">
+      <View className="mt-3 rounded-lg bg-ink p-3">
         <Row label="Command" value={command.command} />
         <Row label="ID" value={commandId} />
         <Row label="Algorithm" value={encryptedPayload.algorithm} />
