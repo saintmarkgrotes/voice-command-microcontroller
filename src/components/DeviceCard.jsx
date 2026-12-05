@@ -1,4 +1,6 @@
-import { View, Text } from "react-native";
+import { View } from "react-native";
+
+import Text from "./Text";
 
 import ControlButton from "./ControlButton";
 import DeviceStatus from "./DeviceStatus";
@@ -13,11 +15,11 @@ export default function DeviceCard({
   pendingCommand = null,
 }) {
   return (
-    <View className="mb-3 rounded-xl bg-slate-800/60 p-4">
+    <View className="mb-3 rounded-xl bg-surface p-4">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center">
           <Text className="mr-3 text-2xl">{device.icon}</Text>
-          <Text className="text-lg font-semibold text-white">
+          <Text className="text-lg font-semibold text-cream">
             {device.name}
           </Text>
         </View>
