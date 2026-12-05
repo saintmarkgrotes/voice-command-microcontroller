@@ -1,4 +1,6 @@
-import { ActivityIndicator, Text, Pressable } from "react-native";
+import { ActivityIndicator, Pressable } from "react-native";
+
+import Text from "./Text";
 
 export default function ControlButton({
   label,
@@ -18,19 +20,19 @@ export default function ControlButton({
       accessibilityLabel={accessibilityLabel || label}
       accessibilityState={{ disabled: isDisabled, selected, busy: loading }}
       className={`min-h-11 flex-1 items-center justify-center rounded-lg py-3 active:opacity-70 ${
-        selected ? "bg-cyan-500" : "bg-slate-700"
+        selected ? "bg-accent" : "bg-line"
       } ${disabled && !loading ? "opacity-50" : ""}`}
     >
       {loading ? (
         // native prop; NativeWind cannot set it
         <ActivityIndicator
           size="small"
-          color={selected ? "#020617" : "#e2e8f0"}
+          color={selected ? "#14100d" : "#f3ece4"}
         />
       ) : (
         <Text
           className={`text-sm font-bold tracking-wide ${
-            selected ? "text-slate-950" : "text-slate-200"
+            selected ? "text-ink" : "text-cream"
           }`}
         >
           {label}
