@@ -1,10 +1,12 @@
-import { View, Text } from "react-native";
+import { View } from "react-native";
+
+import Text from "./Text";
 
 // Full class names are listed explicitly so Tailwind can detect them at build time.
 const TONES = {
   active: { dot: "bg-emerald-400", text: "text-emerald-400" },
   warning: { dot: "bg-amber-400", text: "text-amber-400" },
-  inactive: { dot: "bg-slate-500", text: "text-slate-400" },
+  inactive: { dot: "bg-muted", text: "text-muted" },
 };
 
 export default function DeviceStatus({ state, tone = "inactive" }) {
