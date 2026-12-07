@@ -4,7 +4,18 @@ import useVoiceCommand from "../useVoiceCommand";
 
 const setup = (options = {}) => {
   const onCommand = jest.fn();
-  return { onCommand, hookPromise: renderHook(() => useVoiceCommand({ onCommand, ...options })) };
+  let callbacks;
+  const recognizer = {
+    start: jest.fn(async (handlers) => { callbacks = handlers; }),
+    stop: jest.fn(() => callbacks?.onEnd()),
+    abort: jest.fn(),
+  };
+  return {
+    onCommand,
+    recognizer,
+    events: () => callbacks,
+    hookPromise: renderHook(() => useVoiceCommand({ onCommand, recognizer, ...options })),
+  };
 };
 
 describe("useVoiceCommand", () => {
@@ -76,6 +87,57 @@ describe("useVoiceCommand", () => {
 
     expect(parser).toHaveBeenCalledWith("water the garden");
     expect(onCommand).toHaveBeenCalledWith("PUMP_ON");
+  });
+
+  test("interim results display without sending; a final result sends only once", async () => {
+    const { hookPromise, events, onCommand } = setup();
+    const { result } = await hookPromise;
+    await act(() => result.current.toggleListening());
+    await act(() => events().onResult("turn on", false));
+    expect(result.current.partialTranscript).toBe("turn on");
+    expect(onCommand).not.toHaveBeenCalled();
+
+    await act(() => events().onResult("turn on the light", true));
+    await act(() => events().onResult("turn on the light", true));
+    expect(onCommand).toHaveBeenCalledTimes(1);
+    expect(onCommand).toHaveBeenCalledWith("LIGHT_ON");
+    expect(result.current.isListening).toBe(false);
+    expect(result.current.partialTranscript).toBe("");
+  });
+
+  test("cancelled and unmounted sessions cannot send late commands", async () => {
+    const { hookPromise, events, onCommand, recognizer } = setup();
+    const { result, unmount } = await hookPromise;
+    await act(() => result.current.toggleListening());
+    const cancelled = events();
+    await act(() => result.current.stopListening());
+    expect(recognizer.abort).toHaveBeenCalledTimes(1);
+    await act(() => result.current.toggleListening());
+    await act(() => cancelled.onResult("open the door", true));
+    expect(result.current.isListening).toBe(true);
+
+    const active = events();
+    await unmount();
+    expect(recognizer.abort).toHaveBeenCalledTimes(2);
+    await act(() => active.onResult("open the door", true));
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  test("recognizer errors explain the failure without sending a command", async () => {
+    const { hookPromise, events, onCommand } = setup();
+    const { result } = await hookPromise;
+    await act(() => result.current.toggleListening());
+    await act(() => {
+      events().onError("PERMISSION_DENIED");
+      events().onEnd();
+    });
+    expect(result.current.feedback).toMatchObject({
+      ok: false,
+      code: "PERMISSION_DENIED",
+      message: expect.stringContaining("settings"),
+    });
+    expect(result.current.isListening).toBe(false);
+    expect(onCommand).not.toHaveBeenCalled();
   });
 
   test("very long transcripts are shortened for display only", async () => {
