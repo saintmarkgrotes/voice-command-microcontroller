@@ -1,9 +1,8 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import Card from "../components/Card";
 import Icon from "../components/Icon";
 import IconButton from "../components/IconButton";
-import MockVoiceInput from "../components/MockVoiceInput";
 import Screen from "../components/Screen";
 import Text from "../components/Text";
 import VoiceOrb from "../components/VoiceOrb";
@@ -11,6 +10,7 @@ import { COMMAND_DEFINITIONS, DEVICE_CONFIG } from "../constants/deviceConfig";
 import { useAuth } from "../context/AuthContext";
 import { useDevicesContext } from "../context/DevicesContext";
 
+// Examples shown under the mic.
 const TRY_SAYING = ["turn on the light", "turn off the fan", "close the door"];
 
 // "Fan turned off", "Door closed": built from the command the parser understood.
@@ -58,25 +58,26 @@ export default function VoiceScreen({ navigation }) {
       </View>
 
       <View className="mt-[84px] items-center">
-        <Text className="text-center text-[22px] font-extrabold leading-[29px] text-cream">
-          {feedback ? `“${feedback.transcript}”` : "Tap the mic to speak"}
+        <Text
+          className="text-center text-[22px] font-extrabold leading-[29px] text-cream"
+          accessibilityLiveRegion="polite"
+        >
+          {voice.isListening
+            ? voice.partialTranscript
+              ? `“${voice.partialTranscript}”`
+              : "Speak now…"
+            : feedback?.transcript
+              ? `“${feedback.transcript}”`
+              : "Tap the mic to speak"}
         </Text>
         <Text className="mt-2 text-[13px] text-muted">
           {voice.isListening
-            ? "Type your command below"
-            : feedback
+            ? "Tap the mic again when you are done"
+            : feedback?.transcript
               ? "Heard just now"
-              : "Real speech recognition is not installed yet"}
+              : "Say a short command"}
         </Text>
       </View>
-
-      {voice.isListening ? (
-        <MockVoiceInput
-          onSubmit={voice.submitTranscript}
-          onCancel={voice.stopListening}
-          disabled={disabled}
-        />
-      ) : null}
 
       {feedback && !voice.isListening ? (
         <Card
@@ -104,18 +105,13 @@ export default function VoiceScreen({ navigation }) {
       {voice.isListening ? null : (
         <View className="mt-5 flex-row flex-wrap gap-2">
           {TRY_SAYING.map((phrase) => (
-            <Pressable
+            // Examples to read aloud, not buttons: commands only come from the microphone.
+            <View
               key={phrase}
-              onPress={() => voice.submitTranscript(phrase)}
-              disabled={disabled}
-              accessibilityRole="button"
-              accessibilityLabel={`Try saying: ${phrase}`}
-              className={`rounded-[20px] border border-line bg-navbg px-3.5 py-2.5 active:opacity-70 ${
-                disabled ? "opacity-50" : ""
-              }`}
+              className="rounded-[20px] border border-line bg-navbg px-3.5 py-2.5"
             >
-              <Text className="text-xs text-cream">{phrase}</Text>
-            </Pressable>
+              <Text className="text-xs text-cream">“{phrase}”</Text>
+            </View>
           ))}
         </View>
       )}
