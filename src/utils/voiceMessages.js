@@ -1,3 +1,4 @@
+import { RECOGNIZER_ERROR_CODES } from "../services/voice/speechRecognizer";
 import { VOICE_ERROR_CODES } from "../services/voice/commandParser";
 
 // User-facing text for voice parsing failures. These are not API errors,
@@ -23,6 +24,16 @@ const MESSAGES = {
     "⚠️ I heard conflicting actions. Nothing was sent.",
   [VOICE_ERROR_CODES.UNSUPPORTED_ACTION]:
     "⚠️ That device doesn't support that action.",
+  [RECOGNIZER_ERROR_CODES.PERMISSION_DENIED]:
+    "⚠️ Microphone or speech recognition access is off. Allow it in your phone's settings.",
+  [RECOGNIZER_ERROR_CODES.NO_SPEECH]:
+    "⚠️ I didn't hear anything. Tap the mic and try again.",
+  [RECOGNIZER_ERROR_CODES.RECOGNIZER_UNAVAILABLE]:
+    "⚠️ Speech recognition isn't available here. It needs a development build on a real device.",
+  [RECOGNIZER_ERROR_CODES.RECOGNIZER_NETWORK]:
+    "⚠️ Speech recognition needs a connection right now. Please try again.",
+  [RECOGNIZER_ERROR_CODES.RECOGNIZER_FAILED]:
+    "⚠️ Speech recognition failed. Please try again.",
 };
 
 export function getVoiceMessage(code) {
