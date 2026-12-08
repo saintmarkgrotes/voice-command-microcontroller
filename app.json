@@ -12,9 +12,12 @@
       "infoPlist": {
         "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to turn your speech into text for voice commands.",
         "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone to hear your voice commands."
-      }
+      },
+      "bundleIdentifier": "com.saintmarkgrotes.luxora"
     },
     "android": {
+      "package": "com.saintmarkgrotes.luxora",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#14100d",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -23,8 +26,7 @@
       },
       "permissions": [
         "android.permission.RECORD_AUDIO"
-      ],
-      "package": "com.koyzchn.voicecommmanmicro"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
