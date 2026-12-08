@@ -11,7 +11,8 @@ const config = Object.freeze({
   apiBaseUrl: rawApiUrl.replace(/\/+$/, ""), // strip trailing slashes
   // Mock mode is ON unless explicitly set to "false", so the app runs without a backend.
   useMockApi: process.env.EXPO_PUBLIC_USE_MOCK_API !== "false",
-  requestTimeoutMs: 8000,
+  // Hosted backends on sleeping plans can take 30+ s to answer the first request.
+  requestTimeoutMs: Number(process.env.EXPO_PUBLIC_REQUEST_TIMEOUT_MS) || 15000,
 });
 
 export default config;
