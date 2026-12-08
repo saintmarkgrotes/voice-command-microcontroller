@@ -61,6 +61,12 @@ export default function HomeScreen({ navigation }) {
         />
       </View>
 
+      {isMockMode ? (
+        <Text className="mt-3 self-start rounded-full bg-raised px-3 py-1 text-[11px] font-semibold text-accent">
+          Demo mode · simulated devices
+        </Text>
+      ) : null}
+
       <OfflineBanner visible={connection === "disconnected"} />
 
       <Pressable
