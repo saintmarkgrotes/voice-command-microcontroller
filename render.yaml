@@ -1,0 +1,22 @@
+# Render blueprint. Secrets (AES_SECRET_KEY, JWT_SECRET_KEY, AUTH_USERS) are
+# set in the Render dashboard, never committed.
+services:
+  - type: web
+    name: luxora-api
+    runtime: docker
+    rootDir: backend
+    plan: starter            # free plans sleep; the first request then takes ~30-60 s
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: "https://localhost"
+      - key: ACCESS_TOKEN_TTL_SECONDS
+        value: "28800"
+      - key: AES_SECRET_KEY
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: AUTH_USERS
+        sync: false
