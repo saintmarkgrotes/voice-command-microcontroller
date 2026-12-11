@@ -5,7 +5,7 @@ services:
     name: luxora-api
     runtime: docker
     rootDir: backend
-    plan: starter            # free plans sleep; the first request then takes ~30-60 s
+    plan: free            # free plans sleep; the first request then takes ~30-60 s
     healthCheckPath: /api/health
     envVars:
       - key: APP_ENV
