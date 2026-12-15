@@ -47,6 +47,23 @@ Initial states: light off, fan off, door closed, pump off.
   Wrong passwords and unknown users share the same response. A locked-out IP or username
   gets 429 before the password is checked, with `Retry-After` in seconds.
 
+## POST /api/auth/password
+
+- Auth: `Authorization: Bearer <token>`; admin or viewer, for their own account only.
+- Request: `{ "current_password": "...", "new_password": "...", "confirm_password": "..." }`.
+- All three fields must be strings. Current password: 1–128 characters. New password:
+  10–128 characters, different from the current password, matching confirmation exactly.
+  Password whitespace is preserved. Extra fields (including `username`) are ignored.
+- Requires the correct current password. All attempts count toward a separate per-user
+  limit using `LOGIN_MAX_FAILURES` / `LOGIN_WINDOW_SECONDS` (default 5 per 300 seconds).
+- 200: `{ "success": true }`, with `Cache-Control: no-store`. The new salted hash is
+  committed to SQLite before success. All existing tokens for this account become invalid;
+  sign in again with the new password. Other accounts are unaffected.
+- Errors: 400 `INVALID_REQUEST` (missing/invalid fields), `INVALID_CURRENT_PASSWORD`,
+  `INVALID_NEW_PASSWORD` (new length), `PASSWORD_MISMATCH`, `PASSWORD_UNCHANGED`;
+  401 `UNAUTHORIZED` (invalid/stale token or concurrent password change);
+  429 `RATE_LIMITED` with `Retry-After`; 500 `INTERNAL_ERROR` if storage fails.
+
 ## GET /api/health
 
 - Auth: none

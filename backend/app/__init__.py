@@ -13,6 +13,8 @@ from app.services.command_service import CommandService
 from app.services.device_state_service import DeviceStateService
 from app.services.encryption_service import EncryptionService, InvalidKeyError
 from app.services.login_service import LoginService
+from app.services.credential_store import CredentialStore
+from app.services.password_service import PasswordService
 
 
 def create_app(config_class=Config):
@@ -30,10 +32,12 @@ def create_app(config_class=Config):
     try:
         if app.config["JWT_SECRET_KEY"] == app.config["AES_SECRET_KEY"]:
             raise AuthConfigError("JWT_SECRET_KEY must differ from AES_SECRET_KEY.")
+        users = parse_users(app.config["AUTH_USERS"])
         auth_service = AuthService(
             app.config["JWT_SECRET_KEY"],
-            parse_users(app.config["AUTH_USERS"]),
+            users,
             ttl_seconds=app.config["ACCESS_TOKEN_TTL_SECONDS"],
+            credential_store=CredentialStore(app.config["AUTH_DB_PATH"], users),
         )
     except AuthConfigError as error:
         raise RuntimeError(f"Authentication is not configured: {error}") from None
@@ -54,6 +58,10 @@ def create_app(config_class=Config):
     )
     app.extensions["command_limiter"] = RateLimiter(
         app.config["COMMAND_RATE_LIMIT"], app.config["COMMAND_RATE_WINDOW_SECONDS"]
+    )
+    app.extensions["password_service"] = PasswordService(
+        auth_service,
+        RateLimiter(app.config["LOGIN_MAX_FAILURES"], app.config["LOGIN_WINDOW_SECONDS"]),
     )
 
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})

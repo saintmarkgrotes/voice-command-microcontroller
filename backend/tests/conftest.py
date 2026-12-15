@@ -25,10 +25,14 @@ class ConfigForTests(Config):
 
 
 @pytest.fixture
-def app_factory():
+def app_factory(tmp_path):
     """Build a fresh app, optionally overriding config values."""
+    database_number = 0
 
     def make(**overrides):
+        nonlocal database_number
+        database_number += 1
+        overrides.setdefault("AUTH_DB_PATH", str(tmp_path / f"auth-{database_number}.sqlite3"))
         config = type("ConfigWithOverrides", (ConfigForTests,), overrides)
         return create_app(config)
 
