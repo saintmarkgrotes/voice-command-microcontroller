@@ -46,7 +46,7 @@ export function mapNativeError(nativeCode) {
 
 // Loaded on first use, not at import time. In Expo Go (or in unit tests) there is no
 // native code, so the person sees a message instead of a crash at startup.
-function loadNativeModule() {
+export function loadNativeModule() {
   try {
     return require("expo-speech-recognition").ExpoSpeechRecognitionModule;
   } catch {
