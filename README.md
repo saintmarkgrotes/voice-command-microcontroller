@@ -10,6 +10,11 @@ ready for an ESP32 microcontroller to receive.
 
 ## What it does
 
+- **Home plan in Settings**: four registered devices/sensors free, or a PHP 99
+  one-time shared-home upgrade through PayMongo GCash/Maya (direct APK/web).
+  Merchant setup is required. Additional registrations are inventory only until
+  hardware integration is built. See [payments setup](docs/payments.md).
+
 - Control a **light, fan, door and water pump** (on/off, open/close) from a dashboard.
 - **Voice commands**: say or type "turn on the light"; unclear or risky phrases such as
   "don't open the door" send nothing. (Real speech recognition is not installed yet; a typed
