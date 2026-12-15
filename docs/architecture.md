@@ -216,6 +216,13 @@ What is still to decide (options and recommendations are in [esp32.md](esp32.md)
   require reauthentication, persist the hash and version in SQLite, then sign out locally.
   `AUTH_USERS` remains authoritative for account membership/roles and seeds initial hashes;
   `AUTH_DB_PATH` must live on persistent storage in production.
+- Room layouts use `useRooms` → `roomService` → the rooms API, shared through
+  `DevicesContext`. Home and Room screens combine those assignments with live device
+  state. `EditRoomScreen` creates rooms or replaces their device selection. The backend
+  `RoomService` seeds the original three rooms once and saves changes atomically in SQLite.
+  The mock API mirrors this behavior in memory. Devices may belong to multiple rooms;
+  removing one only changes that room's assignments without issuing a device command.
+  Every room uses the same shared device state and command flow.
 - The mock backend, typed voice input, health endpoint client and decryption scripts are
   still used for development and verification. They are not dead code.
 - `global.css` contains only NativeWind's required Tailwind directives. Keep this build input;
