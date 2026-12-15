@@ -6,7 +6,7 @@
       "android": { "buildType": "apk" },
       "env": {
         "EXPO_PUBLIC_USE_MOCK_API": "false",
-        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-YOUR-BACKEND-URL"
+        "EXPO_PUBLIC_API_URL": "https://luxora-api-rqct.onrender.com/"
       }
     },
     "demo": {
