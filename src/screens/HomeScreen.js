@@ -4,7 +4,6 @@ import { Pressable, View } from "react-native";
 import Card from "../components/Card";
 import GradientBox from "../components/GradientBox";
 import Icon from "../components/Icon";
-import IconButton from "../components/IconButton";
 import OfflineBanner from "../components/OfflineBanner";
 import RoomCard from "../components/RoomCard";
 import Screen from "../components/Screen";
@@ -53,12 +52,6 @@ export default function HomeScreen({ navigation }) {
             Luxora
           </Text>
         </View>
-        <IconButton
-          icon="plus"
-          tone="line"
-          label="Add device"
-          onPress={() => navigation.navigate("AddDevice")}
-        />
       </View>
 
       {isMockMode ? (
