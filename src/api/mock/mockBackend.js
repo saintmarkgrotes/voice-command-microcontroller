@@ -113,6 +113,15 @@ export async function mockRequest({ method, url, data }) {
   }
 
   switch (`${String(method).toUpperCase()} ${url}`) {
+    case "GET /api/home-plan":
+    case "POST /api/home-plan/refresh":
+      return { success: true, plan: { unlimited: false, device_limit: 4,
+        devices: DEVICE_TYPE_LIST.map((id) => ({ id, name: id, kind: id })),
+        price_centavos: 9900, currency: "PHP", payments_available: false, test_mode: true } };
+    case "POST /api/home-devices":
+      throw createApiError({ status: 403, code: "DEVICE_LIMIT", message: "Your free home allows 4 devices or sensors. Upgrade in Settings." });
+    case "POST /api/home-plan/checkout":
+      throw createApiError({ status: 503, code: "PAYMENTS_UNAVAILABLE", message: "Payments are unavailable in demo mode." });
     case "GET /api/rooms":
       return roomResponse();
     case "POST /api/rooms":
