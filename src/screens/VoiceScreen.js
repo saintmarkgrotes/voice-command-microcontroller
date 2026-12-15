@@ -73,7 +73,7 @@ export default function VoiceScreen({ navigation }) {
         </Text>
         <Text className="mt-2 text-[13px] text-muted">
           {voice.isListening
-            ? "Tap the mic again when you are done"
+            ? "Stops automatically when you finish speaking"
             : feedback?.transcript
               ? "Heard just now"
               : "Say a short command"}

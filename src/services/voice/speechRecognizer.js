@@ -16,6 +16,7 @@ export const RECOGNIZER_ERROR_CODES = Object.freeze({
 });
 
 const LANGUAGE = "en-US";
+const SILENCE_TIMEOUT_MS = 1800;
 
 // Biases the engine toward the words the parser knows. The parser still has the last word.
 const CONTEXTUAL_STRINGS = [
@@ -101,10 +102,34 @@ export function createSpeechRecognizer(getModule = loadNativeModule) {
       return;
     }
 
+    let silenceTimer = null;
+    let heardSpeech = false;
+    let stopping = false;
+    const finish = () => {
+      if (stopping) return;
+      stopping = true;
+      clearTimeout(silenceTimer);
+      engine.stop(); // Preserve the final transcript; abort would discard it.
+    };
+    const waitForSilence = () => {
+      clearTimeout(silenceTimer);
+      if (!stopping) silenceTimer = setTimeout(finish, SILENCE_TIMEOUT_MS);
+    };
     const subscriptions = [
+      engine.addListener("speechend", finish),
+      engine.addListener("volumechange", (event) => {
+        // Native volume values below zero are inaudible. Audible input extends
+        // the timeout so a long spoken phrase is not cut off between results.
+        if (heardSpeech && event.value >= 0) waitForSilence();
+      }),
       engine.addListener("result", (event) => {
         // Only the engine's single best guess is used, never the lower-ranked alternatives.
         const best = event.results?.[0]?.transcript ?? "";
+        if (best.trim()) {
+          heardSpeech = true;
+          if (!event.isFinal) waitForSilence();
+        }
+        if (event.isFinal) finish();
         onResult(best, Boolean(event.isFinal));
       }),
       engine.addListener("error", (event) => {
@@ -116,13 +141,18 @@ export function createSpeechRecognizer(getModule = loadNativeModule) {
         onEnd();
       }),
     ];
-    cleanup = () => subscriptions.forEach((subscription) => subscription.remove());
+    cleanup = () => {
+      stopping = true;
+      clearTimeout(silenceTimer);
+      subscriptions.forEach((subscription) => subscription.remove());
+    };
 
     engine.start({
       lang: LANGUAGE,
       interimResults: true,
       maxAlternatives: 1,
       continuous: false,
+      volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
       contextualStrings: CONTEXTUAL_STRINGS,
     });
   }
