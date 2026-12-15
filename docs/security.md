@@ -1,5 +1,21 @@
 # Security
 
+## Shared-home payments
+
+PayMongo secrets stay on the backend. A successful browser redirect, screenshot,
+client paid flag, or checkout creation never grants Unlimited. The backend verifies
+the recorded session and reference against PayMongo, checking environment, exact
+PHP 9900-centavo amount and paid status. Webhooks require HMAC-SHA256 over the raw
+timestamp/body, constant-time signature comparison, and a five-minute tolerance;
+their contents trigger authenticated re-fetching rather than granting access.
+Inventory limit checks and inserts occur in one SQLite write transaction.
+Admin authorization applies to registration and checkout; viewers can read plans.
+The entitlement is shared across the backend's home, not tied to one login.
+Retain the persistent database and use separate test/production databases.
+Checkout creation failures reserve the order until operator reconciliation to
+avoid duplicate payments. Refund verification revokes the upgrade without deleting
+inventory. See [payments.md](payments.md) for configuration and release checks.
+
 This document explains how the system protects device commands, why each choice was made,
 and, just as important, what is **not** protected yet.
 

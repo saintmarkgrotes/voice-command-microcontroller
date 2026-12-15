@@ -1,5 +1,30 @@
 # API Contract
 
+## Home plan and registration
+
+- `GET /api/home-plan`: authenticated; returns `{success:true, plan:{unlimited,
+  device_limit, devices:[{id,name,kind}], price_centavos:9900, currency:"PHP",
+  payments_available, test_mode}}`. Free limit is 4; Unlimited limit is null.
+- `POST /api/home-plan/refresh`: authenticated; verifies locally recorded orders
+  with PayMongo, returning the same plan shape. No client payment claims accepted.
+- `POST /api/home-plan/checkout`: admin; returns `{success:true, checkout_url}`.
+  Price is fixed server-side; supplied request fields cannot change it.
+- `POST /api/home-devices`: admin; `{name,kind}` registers inventory, returns the
+  plan shape with status 201. Name: trimmed 1–50 characters, unique ignoring case.
+  Kind: light, fan, door, pump, sensor. Existing four simulated devices count.
+  Registration does not pair hardware or extend the existing command protocol.
+- `POST /api/payments/paymongo/webhook`: public but requires PayMongo HMAC signature
+  and timestamp within 300 seconds. Successful handling returns `{success:true}`.
+  Body limit 64 KiB; other endpoints remain limited to 4 KiB.
+- Plan and checkout responses use `Cache-Control: no-store`. Checkout, refresh,
+  and registration each allow 20 requests/minute per shared home.
+- Errors: 400 `INVALID_REQUEST`, `DEVICE_NAME_TAKEN`; 401 `UNAUTHORIZED`,
+  `INVALID_SIGNATURE`; 403 `FORBIDDEN`, `DEVICE_LIMIT`; 409 `ALREADY_UPGRADED`,
+  `CHECKOUT_PENDING`; 429 `RATE_LIMITED`; 502 `PAYMENT_PROVIDER_ERROR`;
+  503 `PAYMENTS_UNAVAILABLE`. Generic existing error envelopes apply.
+
+See [payment configuration and limitations](payments.md).
+
 The mobile app is built against this contract. The Flask backend must match it.
 
 ## Conventions
