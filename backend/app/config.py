@@ -31,6 +31,7 @@ class Config:
     # Users: "username|role|password_hash" entries separated by ";".
     # Create entries with: python -m scripts.create_user
     AUTH_USERS = os.getenv("AUTH_USERS", "")
+    AUTH_DB_PATH = os.getenv("AUTH_DB_PATH", str(BASE_DIR / "instance" / "auth.sqlite3"))
     ACCESS_TOKEN_TTL_SECONDS = int(os.getenv("ACCESS_TOKEN_TTL_SECONDS", "3600"))
 
     # Rate limits (per client IP / username for login, per user for commands).
