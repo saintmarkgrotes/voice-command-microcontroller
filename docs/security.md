@@ -204,6 +204,11 @@ and backup requirements as credentials.
 
 ## 13. On the phone
 
+- Microphone/speech access is enforced by the phone OS, not by the backend. Settings only
+  reads permission status on opening; the user explicitly chooses to request access.
+  Permission requests never start recognition or send commands. Denied access prevents
+  the recognizer from starting; permanently denied access is managed through OS settings.
+  Backend authentication and command authorization still apply to every voice command.
 
 - The login token is stored with `expo-secure-store` (iOS Keychain / Android Keystore),
   **never** in AsyncStorage, which is plain text. Without SecureStore (Expo web) the session is
