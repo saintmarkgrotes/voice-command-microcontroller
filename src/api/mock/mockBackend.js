@@ -2,6 +2,7 @@ import { COMMAND_DEFINITIONS } from "../../constants/deviceConfig";
 import { DEVICE_TYPE_LIST } from "../../constants/deviceTypes";
 import { buildInitialStates } from "../../utils/deviceState";
 import { createApiError } from "../errors";
+import { ROOMS } from "../../constants/rooms";
 
 // In-memory imitation of the Flask API, following docs/api.md.
 // The "encrypted" payload is RANDOM BYTES for shape-testing only; it is not real encryption.
@@ -13,6 +14,32 @@ const hasOwn = (object, key) =>
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const deviceStates = buildInitialStates();
+let rooms = ROOMS.map((room) => ({ ...room, devices: [...room.devices] }));
+let roomSequence = 0;
+
+function roomResponse(roomId) {
+  return { success: true, rooms: rooms.map((room) => ({ ...room, devices: [...room.devices] })), room_id: roomId };
+}
+
+function saveMockRoom(data, id) {
+  const fail = (message, code = "INVALID_REQUEST", status = 400) => {
+    throw createApiError({ code, message, status });
+  };
+  if (!data || typeof data.name !== "string" || !data.name.trim() || Array.from(data.name.trim()).length > 50 ||
+      !Array.isArray(data.devices) || data.devices.some((d) => !DEVICE_TYPE_LIST.includes(d)) ||
+      new Set(data.devices).size !== data.devices.length) fail("Enter a room name of 1 to 50 characters and supported devices.");
+  const target = rooms.find((room) => room.id === id);
+  if (id && !target) fail("Room not found.", "NOT_FOUND", 404);
+  const name = data.name.trim();
+  if (rooms.some((room) => room.id !== id && room.name.toLowerCase() === name.toLowerCase())) fail("A room with this name already exists.", "ROOM_NAME_TAKEN");
+  if (!id && rooms.length >= 50) fail("You can create up to 50 rooms.", "ROOM_LIMIT");
+  const roomId = id || `room-${++roomSequence}`;
+  rooms = rooms.map((room) => room.id === roomId
+    ? { id: roomId, name, devices: [...data.devices] }
+    : room);
+  if (!id) rooms.push({ id: roomId, name, devices: [...data.devices] });
+  return roomResponse(roomId);
+}
 
 function fakeBase64(byteLength) {
   let binary = "";
@@ -81,7 +108,15 @@ function handleCommand(data) {
 export async function mockRequest({ method, url, data }) {
   await delay(LATENCY_MS);
 
+  if (String(method).toUpperCase() === "PUT" && url.startsWith("/api/rooms/")) {
+    return saveMockRoom(data, decodeURIComponent(url.slice("/api/rooms/".length)));
+  }
+
   switch (`${String(method).toUpperCase()} ${url}`) {
+    case "GET /api/rooms":
+      return roomResponse();
+    case "POST /api/rooms":
+      return saveMockRoom(data);
     case "GET /api/health":
       return { status: "ok" };
 

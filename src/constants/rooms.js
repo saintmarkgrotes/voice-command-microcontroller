@@ -1,7 +1,6 @@
 import { DEVICE_TYPES } from "./deviceTypes";
 
-// Presentation only: how the real devices are grouped on screen. The backend knows
-// devices, not rooms, so nothing here is sent anywhere.
+// Initial layout for the mock backend; matches backend room_service.py defaults.
 export const ROOMS = Object.freeze([
   { id: "living", name: "Living room", devices: [DEVICE_TYPES.LIGHT, DEVICE_TYPES.FAN] },
   { id: "garden", name: "Garden", devices: [DEVICE_TYPES.PUMP] },
