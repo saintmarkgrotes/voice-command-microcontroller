@@ -64,3 +64,22 @@ def validate_login_request(data):
         raise BadRequestError("Username or password is too long.")
 
     return username, password
+
+
+def validate_password_change_request(data):
+    if not isinstance(data, dict):
+        raise BadRequestError("Request body must be a JSON object.")
+    current = data.get("current_password")
+    new = data.get("new_password")
+    confirmation = data.get("confirm_password")
+    if not all(isinstance(value, str) for value in (current, new, confirmation)):
+        raise BadRequestError("All password fields are required strings.")
+    if not 1 <= len(current) <= MAX_PASSWORD_LENGTH:
+        raise BadRequestError("Current password must contain 1 to 128 characters.")
+    if not 10 <= len(new) <= MAX_PASSWORD_LENGTH:
+        raise BadRequestError("New password must contain 10 to 128 characters.", code="INVALID_NEW_PASSWORD")
+    if new != confirmation:
+        raise BadRequestError("New passwords do not match.", code="PASSWORD_MISMATCH")
+    if new == current:
+        raise BadRequestError("Choose a different password.", code="PASSWORD_UNCHANGED")
+    return current, new
