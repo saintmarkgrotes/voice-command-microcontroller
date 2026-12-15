@@ -33,7 +33,7 @@ export default function CommandsScreen({ navigation }) {
   const online = connection === "connected";
 
   return (
-    <Screen scroll>
+    <Screen scroll bottomSpace={false}>
       <View className="flex-row items-center justify-between">
         <Text accessibilityRole="header" className="text-[26px] font-extrabold text-cream">
           Voice commands
