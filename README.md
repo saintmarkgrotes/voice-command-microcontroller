@@ -138,6 +138,19 @@ For other Docker hosting, mount a persistent volume at `/srv/instance` with the 
 permissions. Losing the database would restore seeded passwords; see
 [credential recovery precautions](docs/security.md#8-authentication-who-are-you).
 
+## Managing rooms
+
+Admins can tap **Add room** under Rooms on Home, enter a name, select devices, and save.
+Open an existing room and tap **Manage devices** to add or remove devices (or rename it).
+Devices can belong to multiple rooms at once; unchecking a device removes it only from
+the room being edited. Its on/off state is shared across all rooms. Empty rooms are allowed.
+Changing assignments does not switch devices on or off.
+Viewers can browse rooms but cannot edit them.
+
+Room layouts are shared by all accounts and saved in the backend SQLite database, requiring
+the persistent disk described above. Pull down on Home or a room to load changes made on
+another phone. Demo mode supports the same editing flow, but resets when the app reloads.
+
 ## Voice commands
 
 Say or type short phrases. Examples that work:
