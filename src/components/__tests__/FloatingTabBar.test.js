@@ -10,8 +10,6 @@ const metrics = {
 
 const routes = [
   { key: "home", name: "Home" },
-  { key: "commands", name: "Commands" },
-  { key: "add", name: "AddDevice" },
   { key: "settings", name: "Settings" },
 ];
 
@@ -28,8 +26,8 @@ const setup = async (index = 0) => {
 describe("FloatingTabBar", () => {
   test("pressing another tab navigates to it", async () => {
     const navigation = await setup();
-    await fireEvent.press(screen.getByRole("tab", { name: "Voice commands" }));
-    expect(navigation.navigate).toHaveBeenCalledWith("Commands");
+    await fireEvent.press(screen.getByRole("tab", { name: "Settings" }));
+    expect(navigation.navigate).toHaveBeenCalledWith("Settings");
   });
 
   test("pressing the selected tab does nothing", async () => {
@@ -44,5 +42,12 @@ describe("FloatingTabBar", () => {
       screen.getByRole("button", { name: "Start voice command" }),
     );
     expect(navigation.navigate).toHaveBeenCalledWith("Voice");
+  });
+
+  test("only Home and Settings are tabs", async () => {
+    await setup();
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.queryByRole("tab", { name: "Add device" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Voice commands" })).toBeNull();
   });
 });

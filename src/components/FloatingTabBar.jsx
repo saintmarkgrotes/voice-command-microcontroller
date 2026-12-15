@@ -6,8 +6,6 @@ import Icon from "./Icon";
 // Tab order and icons from the design. The round amber button opens the Voice screen.
 const TABS = {
   Home: { label: "Home", icon: "home" },
-  Commands: { label: "Voice commands", icon: "bolt" },
-  AddDevice: { label: "Add device", icon: "chip" },
   Settings: { label: "Settings", icon: "cog" },
 };
 
