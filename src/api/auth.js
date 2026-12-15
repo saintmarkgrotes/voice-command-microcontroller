@@ -42,3 +42,21 @@ export async function login(username, password) {
   });
   return parseLoginResponse(body);
 }
+
+export async function changePassword(currentPassword, newPassword, confirmPassword) {
+  const body = await request({
+    method: "post",
+    url: "/api/auth/password",
+    data: {
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword,
+    },
+  });
+  if (body?.success !== true) {
+    throw createApiError({
+      code: "UNEXPECTED_RESPONSE",
+      message: "The backend returned an unexpected password change response.",
+    });
+  }
+}
