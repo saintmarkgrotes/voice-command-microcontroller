@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AppState } from "react-native";
 
 import SettingsScreen from "../SettingsScreen";
 import { useAuth } from "../../context/AuthContext";
@@ -22,7 +23,11 @@ async function setup(isMockMode = false) {
   await render(<SafeAreaProvider initialMetrics={metrics}><SettingsScreen /></SafeAreaProvider>);
 }
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  jest.spyOn(AppState, "addEventListener").mockReturnValue({ remove: jest.fn() });
+});
+afterEach(() => jest.restoreAllMocks());
 
 test("a viewer can change their password from Settings", async () => {
   await setup();
