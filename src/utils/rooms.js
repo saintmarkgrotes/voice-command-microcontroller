@@ -2,8 +2,8 @@ import { COMMAND_DEFINITIONS, DEVICE_CONFIG } from "../constants/deviceConfig";
 import { ROOMS } from "../constants/rooms";
 
 // Groups device views (see toDeviceViews) into rooms with counts.
-export function buildRooms(devices) {
-  return ROOMS.map((room) => {
+export function buildRooms(devices, definitions = ROOMS) {
+  return definitions.map((room) => {
     const members = room.devices
       .map((id) => devices.find((device) => device.id === id))
       .filter(Boolean);
