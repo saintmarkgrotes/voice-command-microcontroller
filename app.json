@@ -26,7 +26,15 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Luxora needs the microphone to hear your voice commands.",
+          "speechRecognitionPermission": "Luxora uses speech recognition to turn your voice into device commands.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
+        }
+      ]
     ],
     "extra": {
       "eas": {
