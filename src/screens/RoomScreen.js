@@ -14,20 +14,21 @@ import { buildRooms } from "../utils/rooms";
 
 // One room: hero, a row per device, and what to say to control them.
 export default function RoomScreen({ navigation, route }) {
-  const { devices, connection, isSending, pendingCommand, sendCommand } = useDevicesContext();
+  const { devices, connection, isSending, pendingCommand, sendCommand,
+    isRefreshing, onRefresh, lastResult } = useDevicesContext();
   const { canControl } = useAuth();
   const room = buildRooms(devices).find((item) => item.id === route.params?.roomId);
   const disabled = isSending || !canControl;
   const online = connection === "connected";
 
   return (
-    <Screen scroll bottomSpace={false}>
+    <Screen scroll bottomSpace={false} refreshing={isRefreshing} onRefresh={onRefresh}>
       <View className="flex-row items-center justify-between">
         <IconButton icon="back" label="Back" onPress={() => navigation.goBack()} />
         <View className="flex-row items-center gap-1.5">
           <Icon name="wifi" size={16} color={online ? "#e8b27a" : "#8c8176"} />
           <Text className={`text-xs ${online ? "text-accent" : "text-dim"}`}>
-            {online ? "Backend online" : "Backend offline"}
+            {online ? "Backend online" : connection === "disconnected" ? "Backend offline" : "Checking connection…"}
           </Text>
         </View>
       </View>
@@ -57,6 +58,15 @@ export default function RoomScreen({ navigation, route }) {
             </Text>
           )}
 
+          <Text accessibilityRole="header" className="mt-5 font-bold text-cream">Devices</Text>
+          {room.total === 0 ? (
+            <Text className="mt-3 text-[13px] text-muted">No devices in this room yet.</Text>
+          ) : null}
+          {lastResult?.ok === false ? (
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" className="mt-3 text-[13px] text-rose-300">
+              {lastResult.message}
+            </Text>
+          ) : null}
           {room.devices.map((device) => (
             <DeviceRow
               key={device.id}

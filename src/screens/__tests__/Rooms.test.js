@@ -1,0 +1,67 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import HomeScreen from "../HomeScreen";
+import RoomScreen from "../RoomScreen";
+import { useAuth } from "../../context/AuthContext";
+import { useDevicesContext } from "../../context/DevicesContext";
+import { buildInitialStates, toDeviceViews } from "../../utils/deviceState";
+
+jest.mock("../../context/AuthContext", () => ({ useAuth: jest.fn() }));
+jest.mock("../../context/DevicesContext", () => ({ useDevicesContext: jest.fn() }));
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const wrap = (child) => <SafeAreaProvider initialMetrics={metrics}>{child}</SafeAreaProvider>;
+let state;
+let navigation;
+beforeEach(() => {
+  navigation = { navigate: jest.fn(), goBack: jest.fn() };
+  state = { devices: toDeviceViews(buildInitialStates()), connection: "connected", sendCommand: jest.fn(), runScene: jest.fn(), onRefresh: jest.fn() };
+  useDevicesContext.mockImplementation(() => state);
+  useAuth.mockReturnValue({ canControl: true, user: { username: "admin" } });
+});
+
+test("room tile content opens the selected room without switching devices", async () => {
+  await render(wrap(<HomeScreen navigation={navigation} />));
+  await fireEvent.press(screen.getByText("0/2"));
+  expect(navigation.navigate).toHaveBeenCalledWith("Room", { roomId: "living" });
+  expect(state.runScene).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("switch", { name: "Living room switch" }));
+  expect(state.runScene).toHaveBeenCalledWith(["LIGHT_ON", "FAN_ON"]);
+  expect(navigation.navigate).toHaveBeenCalledTimes(1);
+});
+
+test("room shows only its devices and toggles on then off as state updates", async () => {
+  const page = () => wrap(<RoomScreen navigation={navigation} route={{ params: { roomId: "living" } }} />);
+  const { rerender } = await render(page());
+  expect(screen.getByText("Light")).toBeTruthy();
+  expect(screen.getByText("Fan")).toBeTruthy();
+  expect(screen.queryByText("Water Pump")).toBeNull();
+  expect(screen.queryByText("Door")).toBeNull();
+  await fireEvent.press(screen.getByRole("switch", { name: "Light ON" }));
+  expect(state.sendCommand).toHaveBeenLastCalledWith("LIGHT_ON");
+  state = { ...state, devices: toDeviceViews({ ...buildInitialStates(), light: "on" }) };
+  await rerender(page());
+  await fireEvent.press(screen.getByRole("switch", { name: "Light OFF" }));
+  expect(state.sendCommand).toHaveBeenLastCalledWith("LIGHT_OFF");
+  await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+  expect(navigation.goBack).toHaveBeenCalled();
+});
+
+test.each(["viewer", "sending"])("controls are disabled for %s", async (reason) => {
+  useAuth.mockReturnValue({ canControl: reason !== "viewer" });
+  state.isSending = reason === "sending";
+  await render(wrap(<RoomScreen navigation={navigation} route={{ params: { roomId: "garden" } }} />));
+  const toggle = screen.getByRole("switch", { name: "Water Pump ON" });
+  expect(toggle).toBeDisabled();
+  await fireEvent.press(toggle);
+  expect(state.sendCommand).not.toHaveBeenCalled();
+});
+
+test("shows failures and handles unknown rooms", async () => {
+  state.lastResult = { ok: false, message: "Unable to reach the backend." };
+  const page = (roomId) => wrap(<RoomScreen navigation={navigation} route={{ params: { roomId } }} />);
+  const { rerender } = await render(page("living"));
+  expect(screen.getByRole("alert")).toHaveTextContent("Unable to reach the backend.");
+  await rerender(page("missing"));
+  expect(screen.getByText("Room not found.")).toBeTruthy();
+  expect(screen.queryAllByRole("switch")).toHaveLength(0);
+});
