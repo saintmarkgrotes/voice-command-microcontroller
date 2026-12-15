@@ -10,6 +10,7 @@ import CommandsScreen from "../screens/CommandsScreen";
 import HomeScreen from "../screens/HomeScreen";
 import LoginScreen from "../screens/LoginScreen";
 import RoomScreen from "../screens/RoomScreen";
+import EditRoomScreen from "../screens/EditRoomScreen";
 import SessionLoadingScreen from "../screens/SessionLoadingScreen";
 import SettingsScreen from "../screens/SettingsScreen";
 import VoiceScreen from "../screens/VoiceScreen";
@@ -48,6 +49,7 @@ function SignedInNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Tabs" component={MainTabs} />
         <Stack.Screen name="Room" component={RoomScreen} />
+        <Stack.Screen name="EditRoom" component={EditRoomScreen} />
         <Stack.Screen name="AddDevice" component={AddDeviceScreen} />
         <Stack.Screen name="Commands" component={CommandsScreen} />
         <Stack.Screen
