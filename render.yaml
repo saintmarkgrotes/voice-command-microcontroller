@@ -5,6 +5,8 @@ services:
     name: luxora-api
     runtime: docker
     rootDir: backend
+    # Before deploying password changes, configure a paid plan and persistent disk.
+    # See README.md: Changing your password. Free storage loses SQLite credentials.
     plan: free            # free plans sleep; the first request then takes ~30-60 s
     healthCheckPath: /api/health
     envVars:
