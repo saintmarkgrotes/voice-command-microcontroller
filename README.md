@@ -98,6 +98,7 @@ Sign in with a user you created. Android emulator: use `http://10.0.2.2:5000`. i
 | `AES_SECRET_KEY` | yes | 256-bit key as 64 hex characters. Encrypts commands |
 | `JWT_SECRET_KEY` | yes | 32 or more characters, **different** from the AES key. Signs login tokens |
 | `AUTH_USERS` | yes | `username\|role\|password_hash` entries separated by `;` (roles: `admin`, `viewer`) |
+| `AUTH_DB_PATH` | no | SQLite credential file; default `backend/instance/auth.sqlite3`. Use a persistent disk in production |
 | `APP_ENV` | no | `development` turns on debug mode; anything else is production mode |
 | `HOST`, `PORT` | no | Default `127.0.0.1` and `5000`. Use `0.0.0.0` so a phone can connect |
 | `CORS_ORIGINS` | no | Allowed origins, comma separated; `*` for development only |
@@ -114,6 +115,28 @@ Sign in with a user you created. Android emulator: use `http://10.0.2.2:5000`. i
 
 Never put secrets in `EXPO_PUBLIC_*` variables: they are baked into the app. `.env` files are
 git-ignored; do not commit or share them.
+
+## Changing your password
+
+In **Settings → Change password**, enter your current password, a new password of
+10–128 characters, and its confirmation. Both admins and viewers can change their own
+password. Success signs out all existing sessions; sign in with the new password.
+This feature is unavailable in mock mode.
+
+The backend seeds each account's password hash from `AUTH_USERS` once, then stores password
+changes in SQLite at `AUTH_DB_PATH`. Restarting does not overwrite saved passwords.
+`AUTH_USERS` still controls usernames and roles; editing an existing user's environment
+hash no longer resets their password. Keep the database and its backups private.
+
+For Render hosting, the current `render.yaml` uses a free service, which cannot provide
+the persistent disk this feature requires. Before deploying password changes, select a
+paid service with a persistent disk, mount it at `/srv/instance`, and set
+`AUTH_DB_PATH=/srv/instance/auth.sqlite3`. Ensure the container's `app` user can write to
+the mount. Keep one service instance/worker for the existing in-memory rate limits and
+device state. See [Render's persistent disk setup](https://render.com/docs/disks).
+For other Docker hosting, mount a persistent volume at `/srv/instance` with the same
+permissions. Losing the database would restore seeded passwords; see
+[credential recovery precautions](docs/security.md#8-authentication-who-are-you).
 
 ## Voice commands
 
