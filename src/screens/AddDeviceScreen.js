@@ -1,67 +1,49 @@
-import { View } from "react-native";
-
+import { useState } from "react";
+import { Pressable, TextInput, View } from "react-native";
 import Card from "../components/Card";
-import Icon from "../components/Icon";
+import ControlButton from "../components/ControlButton";
 import IconButton from "../components/IconButton";
 import Screen from "../components/Screen";
 import Text from "../components/Text";
+import { useAuth } from "../context/AuthContext";
+import useHomePlan from "../hooks/useHomePlan";
 
-// SAMPLE DATA: the backend has no pairing or scanning yet (ESP32 firmware is not built).
-const SAMPLE_BOARDS = [
-  { id: "a3f2", name: "ESP32-A3F2", detail: "Strong signal · Wi-Fi 2.4 GHz" },
-  { id: "91cc", name: "ESP32-91CC", detail: "Medium signal" },
-  { id: "pico", name: "Pico W-07", detail: "Weak signal" },
-];
+const KINDS = ["light", "fan", "door", "pump", "sensor"];
 
 export default function AddDeviceScreen({ navigation }) {
+  const { canControl } = useAuth();
+  const { plan, busy, error, refresh, addDevice } = useHomePlan();
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState("light");
+  const full = plan && !plan.unlimited && plan.devices.length >= plan.device_limit;
+  const disabled = busy || !plan || !canControl || full;
+  const save = async () => {
+    if (await addDevice(name.trim(), kind)) setName("");
+  };
   return (
     <Screen scroll bottomSpace={false}>
-      <View className="flex-row items-center gap-3.5">
-        <IconButton icon="back" label="Back" onPress={() => navigation.goBack()} />
-        <Text accessibilityRole="header" className="text-[22px] font-extrabold text-cream">
-          Add device
-        </Text>
-      </View>
-
-      <View className="mt-[22px] flex-row gap-1.5">
-        {[0, 1, 2].map((step) => (
-          <View
-            key={step}
-            className={`h-1 flex-1 rounded-sm ${step < 2 ? "bg-accent" : "bg-track"}`}
-          />
-        ))}
-      </View>
-      <Text className="mt-2.5 text-[13px] text-muted">
-        Step 2 of 3 · Choose your microcontroller
-      </Text>
-      <Text className="mt-1 text-[11px] text-dim">
-        Preview · sample boards, pairing is not available yet
-      </Text>
-
-      <View className="mt-9 h-[220px] w-[220px] items-center justify-center self-center rounded-full bg-accent/5">
-        <View className="h-[176px] w-[176px] items-center justify-center rounded-full bg-accent/10">
-          <View className="h-[140px] w-[140px] items-center justify-center rounded-full border border-accent">
-            <Icon name="wifi" size={44} color="#e8b27a" />
-          </View>
-        </View>
-      </View>
-
-      <Text className="mt-9 font-bold text-cream">Nearby boards</Text>
-      {SAMPLE_BOARDS.map((board) => (
-        <Card key={board.id} className="mt-2.5 flex-row items-center gap-3 px-4 py-3.5">
-          <Icon name="chip" color="#e8b27a" />
-          <View className="flex-1">
-            <Text className="text-sm font-bold text-cream">{board.name}</Text>
-            <Text className="mt-0.5 text-xs text-muted">{board.detail}</Text>
-          </View>
-          <Text accessibilityState={{ disabled: true }} className="text-xs text-accent">
-            Connect
-          </Text>
+      <IconButton icon="back" label="Back" onPress={() => navigation.goBack()} />
+      <Text accessibilityRole="header" className="mt-4 text-[26px] font-extrabold text-cream">Devices and sensors</Text>
+      <Text className="mt-2 text-sm text-muted">{plan ? `${plan.devices.length} registered · ${plan.unlimited ? "Unlimited plan" : "4 included on Free"}` : "Loading…"}</Text>
+      <Text className="mt-3 text-sm text-muted">Register your home inventory here. Hardware pairing, control of newly registered devices, and live sensor readings are not available yet.</Text>
+      {plan?.devices.map((device) => (
+        <Card key={device.id} className="mt-3 p-4">
+          <Text className="font-bold text-cream">{device.name}</Text>
+          <Text className="mt-1 text-xs text-muted">{device.kind}</Text>
         </Card>
       ))}
-      <Text className="mt-[18px] text-center text-[13px] text-muted">
-        Board not listed? Enter its IP address manually.
-      </Text>
+      {canControl ? <>
+        <Text className="mt-5 font-bold text-cream">Register a device or sensor</Text>
+        <TextInput accessibilityLabel="Device name" value={name} onChangeText={setName} maxLength={50} editable={!disabled} className="mt-3 rounded-xl bg-raised px-4 py-3 text-cream" />
+        <View className="mt-3 flex-row flex-wrap gap-2">
+          {KINDS.map((value) => <Pressable key={value} onPress={() => setKind(value)} disabled={disabled} accessibilityRole="radio" accessibilityLabel={value} accessibilityState={{ checked: kind === value, disabled: Boolean(disabled) }} className={`rounded-xl border px-4 py-3 ${kind === value ? "border-accent bg-raised" : "border-line bg-surface"}`}><Text className="capitalize text-cream">{value}</Text></Pressable>)}
+        </View>
+        {full ? <Text className="mt-3 text-sm text-accent">Your free home is full. Upgrade once for ₱99 in Settings to register unlimited devices and sensors.</Text> : null}
+        <View className="mt-4"><ControlButton label="Register device" onPress={save} disabled={Boolean(disabled) || !name.trim()} loading={busy} /></View>
+        {full ? <View className="mt-3"><ControlButton label="View upgrade in Settings" onPress={() => navigation.navigate("Tabs", { screen: "Settings" })} /></View> : null}
+      </> : null}
+      {error ? <Text accessibilityRole="alert" className="mt-3 text-rose-300">{error}</Text> : null}
+      <View className="mt-4"><ControlButton label="Refresh devices and plan" onPress={refresh} disabled={busy} /></View>
     </Screen>
   );
 }
