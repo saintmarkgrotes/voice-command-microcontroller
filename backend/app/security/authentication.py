@@ -1,13 +1,13 @@
 """Authentication (who are you?) and authorization (what may you do?).
 
-- Users come from the AUTH_USERS environment variable (password HASHES only).
+- AUTH_USERS controls account membership and roles; SQLite persists password hashes.
 - Login exchanges a username and password for a short-lived signed token (JWT, HS256).
 - Every protected request must carry:  Authorization: Bearer <token>
 - Roles: "admin" may control devices and read status; "viewer" may only read status.
 
-Tokens are stateless. There is no server-side logout: the app deletes its copy
-and the token expires on its own. Removing a user from AUTH_USERS (and restarting)
-invalidates that user's tokens immediately.
+There is no server-side logout: the app deletes its copy and the token expires.
+Password changes increment a persistent credential version, invalidating old tokens.
+Removing a user from AUTH_USERS (and restarting) also invalidates their tokens.
 """
 
 import time
@@ -17,9 +17,9 @@ from functools import wraps
 
 import jwt
 from flask import current_app, g, request
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.errors import ForbiddenError, UnauthorizedError
+from app.errors import BadRequestError, ForbiddenError, UnauthorizedError
 
 ISSUER = "smart-home-backend"
 AUDIENCE = "smart-home-mobile"
@@ -47,6 +47,7 @@ class User:
 class AuthenticatedUser:
     username: str
     role: str
+    credential_version: int = 0
 
 
 def parse_users(raw):
@@ -84,7 +85,7 @@ def _unauthorized():
 
 
 class AuthService:
-    def __init__(self, secret_key, users, ttl_seconds=3600, clock=time.time):
+    def __init__(self, secret_key, users, ttl_seconds=3600, clock=time.time, credential_store=None):
         if not isinstance(secret_key, str) or len(secret_key) < MIN_SECRET_LENGTH:
             raise AuthConfigError(
                 f"JWT_SECRET_KEY must be at least {MIN_SECRET_LENGTH} characters."
@@ -98,6 +99,7 @@ class AuthService:
         self._users = users
         self._ttl = ttl_seconds
         self._clock = clock
+        self._credentials = credential_store
         # Unknown usernames are checked against a real hash of the same cost, so
         # response time does not reveal whether a username exists.
         self._dummy_hash = next(iter(users.values())).password_hash
@@ -112,12 +114,29 @@ class AuthService:
     def authenticate(self, username, password):
         """Return an AuthenticatedUser for valid credentials, otherwise None."""
         user = self._users.get(username.strip().lower())
+        credential = self._credential(user) if user else None
         valid = check_password_hash(
-            user.password_hash if user else self._dummy_hash, password
+            credential[0] if credential else self._dummy_hash, password
         )
-        if user is not None and valid:
-            return AuthenticatedUser(user.username, user.role)
+        if user is not None and credential and valid:
+            return AuthenticatedUser(user.username, user.role, credential[1])
         return None
+
+    def _credential(self, user):
+        if self._credentials is None:
+            return user.password_hash, 0
+        return self._credentials.get(user.username)
+
+    def change_password(self, user, current_password, new_password):
+        authenticated = self.authenticate(user.username, current_password)
+        if authenticated is None:
+            raise BadRequestError("Current password is incorrect.", code="INVALID_CURRENT_PASSWORD")
+        if authenticated.credential_version != user.credential_version:
+            raise _unauthorized()
+        if not self._credentials.replace(
+            user.username, user.credential_version, generate_password_hash(new_password)
+        ):
+            raise _unauthorized()
 
     def issue_token(self, user):
         now = int(self._clock())
@@ -129,6 +148,7 @@ class AuthService:
             "iat": now,
             "exp": now + self._ttl,
             "jti": uuid.uuid4().hex,
+            "credential_version": user.credential_version,
         }
         return jwt.encode(claims, self._secret, algorithm=ALGORITHM)
 
@@ -153,7 +173,11 @@ class AuthService:
         # The user must still exist with the same role (removals/changes apply at once).
         if user is None or role not in ROLES or user.role != role:
             raise _unauthorized()
-        return AuthenticatedUser(user.username, user.role)
+        credential = self._credential(user)
+        version = claims.get("credential_version", 0)
+        if credential is None or type(version) is not int or version != credential[1]:
+            raise _unauthorized()
+        return AuthenticatedUser(user.username, user.role, version)
 
 
 def _bearer_token():
