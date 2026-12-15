@@ -3,11 +3,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Icon from "./Icon";
 
-// Tab order and icons from the design. The round amber button sits in the middle
-// of the bar and opens the Voice screen. Add device and Voice commands are not
-// tabs; Add device opens from the + button on Home.
+// Home and commands sit left of the central Add device action;
+// the microphone action and Settings sit on the right.
 const TABS = {
   Home: { label: "Home", icon: "home" },
+  Commands: { label: "Voice commands", icon: "bolt" },
   Settings: { label: "Settings", icon: "cog" },
 };
 
@@ -36,7 +36,7 @@ export default function FloatingTabBar({ state, navigation }) {
     );
   };
 
-  // Two equal halves with the mic between them keeps the mic exactly centered.
+  // Equal halves keep Add device centered, independent of the action counts.
   const middle = Math.ceil(state.routes.length / 2);
 
   return (
@@ -49,14 +49,22 @@ export default function FloatingTabBar({ state, navigation }) {
           {state.routes.slice(0, middle).map((route, i) => renderTab(route, i))}
         </View>
         <Pressable
-          onPress={() => navigation.navigate("Voice")}
+          onPress={() => navigation.navigate("AddDevice")}
           accessibilityRole="button"
-          accessibilityLabel="Start voice command"
+          accessibilityLabel="Add device"
           className="h-12 w-12 items-center justify-center rounded-full bg-accent active:opacity-80"
         >
-          <Icon name="mic" color="#1a130d" />
+          <Icon name="plus" color="#1a130d" />
         </Pressable>
         <View className="flex-1 flex-row items-center justify-evenly">
+          <Pressable
+            onPress={() => navigation.navigate("Voice")}
+            accessibilityRole="button"
+            accessibilityLabel="Start voice command"
+            className="h-12 w-12 items-center justify-center rounded-full active:opacity-70"
+          >
+            <Icon name="mic" color="#b3a79b" />
+          </Pressable>
           {state.routes.slice(middle).map((route, i) => renderTab(route, i + middle))}
         </View>
       </View>

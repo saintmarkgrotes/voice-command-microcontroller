@@ -37,6 +37,7 @@ function MainTabs() {
       screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="Home" component={HomeScreen} />
+      <Tabs.Screen name="Commands" component={CommandsScreen} />
       <Tabs.Screen name="Settings" component={SettingsScreen} />
     </Tabs.Navigator>
   );
@@ -51,7 +52,6 @@ function SignedInNavigator() {
         <Stack.Screen name="Room" component={RoomScreen} />
         <Stack.Screen name="EditRoom" component={EditRoomScreen} />
         <Stack.Screen name="AddDevice" component={AddDeviceScreen} />
-        <Stack.Screen name="Commands" component={CommandsScreen} />
         <Stack.Screen
           name="Voice"
           component={VoiceScreen}

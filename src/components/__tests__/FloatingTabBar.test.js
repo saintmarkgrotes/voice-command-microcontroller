@@ -10,6 +10,7 @@ const metrics = {
 
 const routes = [
   { key: "home", name: "Home" },
+  { key: "commands", name: "Commands" },
   { key: "settings", name: "Settings" },
 ];
 
@@ -44,10 +45,23 @@ describe("FloatingTabBar", () => {
     expect(navigation.navigate).toHaveBeenCalledWith("Voice");
   });
 
-  test("only Home and Settings are tabs", async () => {
+  test("restores commands alongside Home and Settings", async () => {
     await setup();
-    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
     expect(screen.queryByRole("tab", { name: "Add device" })).toBeNull();
-    expect(screen.queryByRole("tab", { name: "Voice commands" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Voice commands" })).toBeTruthy();
+  });
+
+  test("the central add action opens device registration", async () => {
+    const navigation = await setup();
+    await fireEvent.press(screen.getByRole("button", { name: "Add device" }));
+    expect(navigation.navigate).toHaveBeenCalledWith("AddDevice");
+  });
+
+  test("commands tab opens its screen and shows selection", async () => {
+    const navigation = await setup(1);
+    expect(screen.getByRole("tab", { name: "Voice commands", selected: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "Home" }));
+    expect(navigation.navigate).toHaveBeenCalledWith("Home");
   });
 });
