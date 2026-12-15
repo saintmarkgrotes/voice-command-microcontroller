@@ -105,6 +105,8 @@ app/
   services/                 Business logic, no Flask objects
     command_service.py      Adds id and timestamp, encrypts, updates state
     login_service.py        Login lockout, credential checks and token response
+    password_service.py     Password-change validation and per-user request limits
+    credential_store.py     SQLite password hashes and session versions
     encryption_service.py   AES-256-GCM encrypt and decrypt
     device_state_service.py Simulated device state (thread-safe)
   utils/validators.py       Input validation and normalization
@@ -210,6 +212,10 @@ What is still to decide (options and recommendations are in [esp32.md](esp32.md)
   still prevents two taps from starting concurrent commands.
 - Backend login policy lives in `LoginService`. The route only validates the request and
   formats the HTTP response. Command rate-limit checks and recording share one lock.
+- Settings uses `useChangePassword` → `authService` → the auth API. Password changes
+  require reauthentication, persist the hash and version in SQLite, then sign out locally.
+  `AUTH_USERS` remains authoritative for account membership/roles and seeds initial hashes;
+  `AUTH_DB_PATH` must live on persistent storage in production.
 - The mock backend, typed voice input, health endpoint client and decryption scripts are
   still used for development and verification. They are not dead code.
 - `global.css` contains only NativeWind's required Tailwind directives. Keep this build input;
