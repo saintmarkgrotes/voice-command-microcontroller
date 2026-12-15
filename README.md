@@ -138,6 +138,22 @@ For other Docker hosting, mount a persistent volume at `/srv/instance` with the 
 permissions. Losing the database would restore seeded passwords; see
 [credential recovery precautions](docs/security.md#8-authentication-who-are-you).
 
+## Microphone permissions in installed builds
+
+Open **Settings → App permissions → Allow microphone** to grant microphone and speech
+recognition access. Starting a voice command also requests access when needed. If the OS
+will not show the prompt again, use **Open app settings** and enable access for Luxora.
+The permission status refreshes when returning to the app. Granting access does not start
+recording; tap the mic to begin a voice command.
+
+`app.json` already includes the `expo-speech-recognition` config plugin and permission
+descriptions for Android/iOS. Build and install a new native binary with EAS (for example,
+`eas build --platform android --profile preview`) to include native permissions and the
+speech module. Expo Go does not include this module, and JavaScript updates cannot add
+missing native permission declarations. Test allowing, denying, and re-enabling permission
+on a physical device before release. Web users manage access in browser site settings.
+See [Expo permissions](https://docs.expo.dev/guides/permissions/).
+
 ## Managing rooms
 
 Admins can tap **Add room** under Rooms on Home, enter a name, select devices, and save.
