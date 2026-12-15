@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 
 import useDevices from "../hooks/useDevices";
 import useVoiceCommand from "../hooks/useVoiceCommand";
+import useRooms from "../hooks/useRooms";
 
 const DevicesContext = createContext(null);
 
@@ -10,10 +11,11 @@ const DevicesContext = createContext(null);
 // phrase becomes a COMMAND_TYPES value and goes through sendCommand.
 export function DevicesProvider({ children }) {
   const devices = useDevices();
+  const rooms = useRooms();
   const voice = useVoiceCommand({ onCommand: devices.sendCommand });
 
   return (
-    <DevicesContext.Provider value={{ ...devices, voice }}>
+    <DevicesContext.Provider value={{ ...devices, ...rooms, voice }}>
       {children}
     </DevicesContext.Provider>
   );
