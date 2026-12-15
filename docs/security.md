@@ -120,7 +120,8 @@ which we control, holds the key and encrypts. For the same reason `EXPO_PUBLIC_*
   requires 10 to 128 characters.
 - **Login** (`POST /api/auth/login`) returns a signed token (JWT, HS256) valid for
   `ACCESS_TOKEN_TTL_SECONDS` (default 1 hour).
-- **Token contents:** issuer, audience, username, role, issued-at, expiry and a unique id.
+- **Token contents:** issuer, audience, username, role, issued-at, expiry, a unique id
+  and the account's credential version.
   Only the `HS256` algorithm is accepted, so unsigned or re-signed tokens are refused.
 - **Verification on every request:** signature, expiry, issuer, audience, all required
   claims, and the user must still exist with the same role. Removing a user (or changing
@@ -130,9 +131,23 @@ which we control, holds the key and encrypts. For the same reason `EXPO_PUBLIC_*
 - **No user enumeration:** a wrong password and an unknown username give the identical
   response, and unknown usernames are checked against a real hash of the same cost, so the
   response time does not reveal whether a username exists.
-- **Stateless tokens, no refresh tokens, no server-side logout.** The app deletes its copy
-  on sign-out and the token expires by itself. For an immediate cut-off, rotate
-  `JWT_SECRET_KEY`.
+- **Password changes:** Settings requires the current password and a matching new password
+  of 10–128 characters. The backend repeats every check and only permits changes to the
+  authenticated account. A SQLite transaction replaces the salted scrypt hash and increments
+  the credential version. Every protected request compares that version with the token,
+  so all previous sessions for that account are rejected after the change. Concurrent
+  updates use compare-and-swap; only one can succeed for a given version.
+- **Persistent credentials:** `AUTH_USERS` seeds each username only once in `AUTH_DB_PATH`.
+  After that, the SQLite hash is authoritative; changing an environment hash does not reset
+  an existing password. Membership and roles still come from `AUTH_USERS`. Keep the database
+  on a persistent disk, restrict access to the backend service account, and back it up using
+  SQLite's backup facilities. Never commit, log, or include the database in container images.
+  Removing or restoring this database can restore old passwords and session versions;
+  rotate `JWT_SECRET_KEY` after any recovery and reconcile password changes before reopening
+  access. Do not delete the database as a password-reset method.
+- **No refresh tokens or server-side logout.** The app deletes its token on sign-out.
+  Password changes revoke that account's tokens; rotating `JWT_SECRET_KEY` revokes everyone's.
+  Legacy tokens without a credential version are accepted only while the stored version is 0.
 
 ## 9. Authorization (what may you do?)
 
@@ -154,6 +169,8 @@ the controls for viewers, but the backend is the authority.
   own account between guesses.
 - **Commands:** 30 per minute per user. Checking the limit and recording an allowed command
   happen under one lock, so concurrent requests cannot both take the final available slot.
+- **Password changes:** a separate per-user limiter counts all attempts before validation
+  or hashing, default 5 per 5 minutes; correct passwords cannot bypass the limit.
 - Limits live in memory: they reset on restart and are not shared between processes. Use a
   shared store (for example Redis) if the backend ever runs with several workers. Locking a
   username can also be used to lock out its real owner for a few minutes; that is the usual
@@ -177,14 +194,17 @@ the controls for viewers, but the backend is the authority.
   traces are never returned; details go to the server log only.
 - Responses never contain the plaintext command, the AES key, the JWT secret, passwords or
   hashes. Tests scan the login, status, command and error responses for these.
-- Login and status responses are sent with `Cache-Control: no-store`.
+- Login, password-change success, and status responses use `Cache-Control: no-store`.
 
 ## 13. On the phone
 
 - The login token is stored with `expo-secure-store` (iOS Keychain / Android Keystore),
   **never** in AsyncStorage, which is plain text. Without SecureStore (Expo web) the session is
   kept in memory only and is lost on reload.
-- The password is never stored. After a rejected login the password field is cleared.
+- Passwords are never persisted on the phone. Login clears rejected passwords;
+  the change-password form clears all three fields when submitted and shows failures inline.
+  Successful changes clear the saved session and show a sign-in notice. Mock mode offers no
+  password-change operation because it has no account credentials.
 - A saved session that is expired, corrupt or tampered with is ignored and deleted.
 - A `401` on a request that carried a token returns the user to the login screen. A late `401`
   for an older token cannot end a newer session.
@@ -195,7 +215,7 @@ the controls for viewers, but the backend is the authority.
 | Gap                                                         | Status |
 | ----------------------------------------------------------- | ------ |
 | Phone to backend uses plain HTTP on the local network       | Acceptable for development only. **Use HTTPS in production.** |
-| No server-side logout or token revocation list              | Tokens expire by themselves; rotate `JWT_SECRET_KEY` for an emergency cut-off |
+| No server-side logout or token revocation list              | Password changes revoke account sessions; rotate `JWT_SECRET_KEY` for a global cut-off |
 | No refresh tokens                                           | Users sign in again after expiry |
 | Replay protection is not enforced by the backend            | Payloads carry `command_id` and `timestamp`; rejecting duplicate or stale commands is the ESP32's job, with exact rules in [esp32.md](esp32.md)  |
 | Key provisioning to the ESP32 is not decided yet            | Options and a recommendation (per-device keys, flash encryption) are in [esp32.md](esp32.md) |
@@ -210,6 +230,7 @@ the controls for viewers, but the backend is the authority.
 - [ ] `APP_ENV=production`, `CORS_ORIGINS` set to the real origins (not `*`).
 - [ ] New `AES_SECRET_KEY` and `JWT_SECRET_KEY`, and real users from `create_user`.
 - [ ] A production WSGI server instead of `python run.py`.
+- [ ] `AUTH_DB_PATH` points to a writable persistent disk with protected backups.
 - [ ] ESP32 side: decrypt with the documented format, reject stale and duplicate commands.
 - [ ] Remove test users and shell variables such as `E2E_*_PASSWORD`.
 
