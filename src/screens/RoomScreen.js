@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import ControlButton from "../components/ControlButton";
 
 import Card from "../components/Card";
 import DeviceRow from "../components/DeviceRow";
@@ -15,14 +16,14 @@ import { buildRooms } from "../utils/rooms";
 // One room: hero, a row per device, and what to say to control them.
 export default function RoomScreen({ navigation, route }) {
   const { devices, connection, isSending, pendingCommand, sendCommand,
-    isRefreshing, onRefresh, lastResult } = useDevicesContext();
+    isRefreshing, onRefresh, lastResult, roomDefinitions, refreshRooms, roomsError } = useDevicesContext();
   const { canControl } = useAuth();
-  const room = buildRooms(devices).find((item) => item.id === route.params?.roomId);
+  const room = buildRooms(devices, roomDefinitions).find((item) => item.id === route.params?.roomId);
   const disabled = isSending || !canControl;
   const online = connection === "connected";
 
   return (
-    <Screen scroll bottomSpace={false} refreshing={isRefreshing} onRefresh={onRefresh}>
+    <Screen scroll bottomSpace={false} refreshing={isRefreshing} onRefresh={() => { onRefresh(); refreshRooms?.(); }}>
       <View className="flex-row items-center justify-between">
         <IconButton icon="back" label="Back" onPress={() => navigation.goBack()} />
         <View className="flex-row items-center gap-1.5">
@@ -59,6 +60,12 @@ export default function RoomScreen({ navigation, route }) {
           )}
 
           <Text accessibilityRole="header" className="mt-5 font-bold text-cream">Devices</Text>
+          {canControl ? (
+            <View className="mt-3">
+              <ControlButton label="Manage devices" onPress={() => navigation.navigate("EditRoom", { roomId: room.id })} />
+            </View>
+          ) : null}
+          {roomsError ? <Text accessibilityRole="alert" className="mt-3 text-rose-300">{roomsError}</Text> : null}
           {room.total === 0 ? (
             <Text className="mt-3 text-[13px] text-muted">No devices in this room yet.</Text>
           ) : null}

@@ -21,7 +21,8 @@ function greetingFor(date = new Date()) {
 }
 
 export default function HomeScreen({ navigation }) {
-  const { devices, connection, isSending, isRefreshing, runScene, onRefresh, isMockMode } =
+  const { devices, connection, isSending, isRefreshing, runScene, onRefresh, isMockMode,
+    roomDefinitions, roomsLoading, roomsError, refreshRooms } =
     useDevicesContext();
   const { user, canControl } = useAuth();
   const [busyId, setBusyId] = useState(null);
@@ -29,7 +30,7 @@ export default function HomeScreen({ navigation }) {
   // Viewers can see device status but cannot send commands (the backend enforces this too).
   const controlsDisabled = isSending || !canControl;
   const name = !isMockMode && user?.username ? `, ${user.username}` : "";
-  const rooms = buildRooms(devices);
+  const rooms = buildRooms(devices, roomDefinitions);
 
   const run = async (id, commands) => {
     setBusyId(id);
@@ -41,7 +42,7 @@ export default function HomeScreen({ navigation }) {
   };
 
   return (
-    <Screen scroll refreshing={isRefreshing} onRefresh={onRefresh}>
+    <Screen scroll refreshing={isRefreshing || roomsLoading} onRefresh={() => { onRefresh(); refreshRooms?.(); }}>
       <View className="flex-row items-center justify-between">
         <View>
           <Text className="text-[13px] text-muted">
@@ -135,6 +136,13 @@ export default function HomeScreen({ navigation }) {
           View only: your account cannot control devices.
         </Text>
       )}
+      {canControl ? (
+        <Pressable onPress={() => navigation.navigate("EditRoom")} accessibilityRole="button" accessibilityLabel="Add room" className="mt-3 self-start rounded-full bg-accent px-4 py-3">
+          <Text className="font-bold text-deep">Add room</Text>
+        </Pressable>
+      ) : null}
+      {roomsLoading ? <Text className="mt-3 text-muted">Loading rooms…</Text> : null}
+      {roomsError ? <Text accessibilityRole="alert" className="mt-3 text-rose-300">{roomsError} Pull down to retry.</Text> : null}
       <View className="mt-3 flex-row flex-wrap gap-2.5">
         {rooms.map((room) => (
           <View key={room.id} className="w-[48.5%]">

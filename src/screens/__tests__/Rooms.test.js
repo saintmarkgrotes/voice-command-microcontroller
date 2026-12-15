@@ -29,6 +29,25 @@ test("room tile content opens the selected room without switching devices", asyn
   expect(navigation.navigate).toHaveBeenCalledTimes(1);
 });
 
+test("Home opens room creation and room details open device management", async () => {
+  const home = await render(wrap(<HomeScreen navigation={navigation} />));
+  expect(screen.queryByRole("button", { name: "Add device" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Add room" }));
+  expect(navigation.navigate).toHaveBeenCalledWith("EditRoom");
+  await home.unmount();
+  await render(wrap(<RoomScreen navigation={navigation} route={{ params: { roomId: "living" } }} />));
+  await fireEvent.press(screen.getByRole("button", { name: "Manage devices" }));
+  expect(navigation.navigate).toHaveBeenCalledWith("EditRoom", { roomId: "living" });
+});
+
+test("new room assignments determine which devices are displayed", async () => {
+  state.roomDefinitions = [{ id: "bedroom", name: "Bedroom", devices: ["pump"] }];
+  await render(wrap(<RoomScreen navigation={navigation} route={{ params: { roomId: "bedroom" } }} />));
+  expect(screen.getByText("Bedroom")).toBeTruthy();
+  expect(screen.getByRole("switch", { name: "Water Pump ON" })).toBeTruthy();
+  expect(screen.queryByText("Light")).toBeNull();
+});
+
 test("room shows only its devices and toggles on then off as state updates", async () => {
   const page = () => wrap(<RoomScreen navigation={navigation} route={{ params: { roomId: "living" } }} />);
   const { rerender } = await render(page());
