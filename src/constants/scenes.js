@@ -4,6 +4,17 @@ import { COMMAND_TYPES } from "./commandTypes";
 // No scene ever OPENS the door or starts the pump: scenes only do safe things.
 export const SCENES = Object.freeze([
   {
+    id: "away",
+    label: "Away",
+    icon: "door",
+    commands: [
+      COMMAND_TYPES.LIGHT_OFF,
+      COMMAND_TYPES.FAN_OFF,
+      COMMAND_TYPES.PUMP_OFF,
+      COMMAND_TYPES.DOOR_CLOSE,
+    ],
+  },
+  {
     id: "natural",
     label: "Natural",
     icon: "sun",

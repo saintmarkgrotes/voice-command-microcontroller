@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import HomeScreen from "../HomeScreen";
 import RoomScreen from "../RoomScreen";
+import ScenesScreen from "../ScenesScreen";
+import { SCENES } from "../../constants/scenes";
 import { useAuth } from "../../context/AuthContext";
 import { useDevicesContext } from "../../context/DevicesContext";
 import { buildInitialStates, toDeviceViews } from "../../utils/deviceState";
@@ -17,6 +19,43 @@ beforeEach(() => {
   state = { devices: toDeviceViews(buildInitialStates()), connection: "connected", sendCommand: jest.fn(), runScene: jest.fn(), onRefresh: jest.fn() };
   useDevicesContext.mockImplementation(() => state);
   useAuth.mockReturnValue({ canControl: true, user: { username: "admin" } });
+});
+
+test("See all opens scenes without running commands", async () => {
+  await render(wrap(<HomeScreen navigation={navigation} />));
+  await fireEvent.press(screen.getByRole("button", { name: "See all scenes" }));
+  expect(navigation.navigate).toHaveBeenCalledWith("Scenes");
+  expect(state.runScene).not.toHaveBeenCalled();
+});
+
+test("Away shuts down devices and closes the door", async () => {
+  await render(wrap(<ScenesScreen navigation={navigation} />));
+  await fireEvent.press(screen.getByRole("button", { name: "Scene Away" }));
+  expect(state.runScene).toHaveBeenCalledWith([
+    "LIGHT_OFF", "FAN_OFF", "PUMP_OFF", "DOOR_CLOSE",
+  ]);
+});
+
+test("all scenes are available and run their configured commands", async () => {
+  await render(wrap(<ScenesScreen navigation={navigation} />));
+  for (const scene of SCENES) {
+    await fireEvent.press(screen.getByRole("button", { name: `Scene ${scene.label}` }));
+    expect(state.runScene).toHaveBeenLastCalledWith(scene.commands);
+  }
+  await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+  expect(navigation.goBack).toHaveBeenCalled();
+});
+
+test.each(["viewer", "sending"])("all scenes remain disabled for %s", async (reason) => {
+  useAuth.mockReturnValue({ canControl: reason !== "viewer" });
+  state.isSending = reason === "sending";
+  await render(wrap(<ScenesScreen navigation={navigation} />));
+  for (const scene of SCENES) {
+    const button = screen.getByRole("button", { name: `Scene ${scene.label}` });
+    expect(button).toBeDisabled();
+    await fireEvent.press(button);
+  }
+  expect(state.runScene).not.toHaveBeenCalled();
 });
 
 test("room tile content opens the selected room without switching devices", async () => {

@@ -94,10 +94,17 @@ export default function HomeScreen({ navigation }) {
         <Text accessibilityRole="header" className="font-bold text-cream">
           My Scenes
         </Text>
-        <Text className="text-[13px] text-muted">See all</Text>
+        <Pressable
+          onPress={() => navigation.navigate("Scenes")}
+          accessibilityRole="button"
+          accessibilityLabel="See all scenes"
+          className="min-h-11 justify-center px-2 active:opacity-70"
+        >
+          <Text className="text-[13px] text-muted">See all</Text>
+        </Pressable>
       </View>
       <View className="mt-3 flex-row gap-2.5">
-        {SCENES.map((scene) => (
+        {SCENES.slice(0, 3).map((scene) => (
           <Pressable
             key={scene.id}
             onPress={() => run(scene.id, scene.commands)}
