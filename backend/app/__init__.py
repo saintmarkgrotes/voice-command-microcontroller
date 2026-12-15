@@ -7,6 +7,7 @@ from app.routes.auth import auth_bp
 from app.routes.commands import commands_bp
 from app.routes.health import health_bp
 from app.routes.status import status_bp
+from app.routes.rooms import rooms_bp
 from app.security.authentication import AuthConfigError, AuthService, parse_users
 from app.security.rate_limit import RateLimiter
 from app.services.command_service import CommandService
@@ -15,6 +16,7 @@ from app.services.encryption_service import EncryptionService, InvalidKeyError
 from app.services.login_service import LoginService
 from app.services.credential_store import CredentialStore
 from app.services.password_service import PasswordService
+from app.services.room_service import RoomService
 
 
 def create_app(config_class=Config):
@@ -43,6 +45,7 @@ def create_app(config_class=Config):
         raise RuntimeError(f"Authentication is not configured: {error}") from None
 
     device_state_service = DeviceStateService()
+    app.extensions["room_service"] = RoomService(app.config["AUTH_DB_PATH"])
 
     app.extensions["encryption_service"] = encryption_service
     app.extensions["auth_service"] = auth_service
@@ -71,5 +74,6 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp, url_prefix="/api")
     app.register_blueprint(commands_bp, url_prefix="/api")
     app.register_blueprint(status_bp, url_prefix="/api")
+    app.register_blueprint(rooms_bp, url_prefix="/api")
 
     return app
