@@ -39,7 +39,7 @@ export default function RoomCard({ room, onOpen, onToggle, disabled = false }) {
         <Toggle
           on={room.active > 0}
           onPress={onToggle}
-          disabled={disabled}
+          disabled={disabled || room.total === 0}
           label={`${room.name} switch`}
         />
       </View>
