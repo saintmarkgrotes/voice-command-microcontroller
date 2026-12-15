@@ -10,12 +10,15 @@ import { useDevicesContext } from "../context/DevicesContext";
 import useChangePassword from "../hooks/useChangePassword";
 import useMicrophonePermission from "../hooks/useMicrophonePermission";
 import MicrophonePermissionCard from "../components/MicrophonePermissionCard";
+import HomePlanCard from "../components/HomePlanCard";
+import useHomePlan from "../hooks/useHomePlan";
 
-export default function SettingsScreen() {
+export default function SettingsScreen({ navigation }) {
   const { isMockMode } = useDevicesContext();
   const { user, canControl, signOut } = useAuth();
   const password = useChangePassword();
   const microphone = useMicrophonePermission();
+  const homePlan = useHomePlan();
 
   return (
     <KeyboardAvoidingView
@@ -35,6 +38,8 @@ export default function SettingsScreen() {
             onSignOut={() => signOut()}
           />
         </Card>
+        <Text className="mt-[22px] font-bold text-cream">Home plan</Text>
+        <HomePlanCard {...homePlan} canControl={canControl} isMockMode={isMockMode} onDevices={() => navigation.navigate("AddDevice")} />
         <Text className="mt-[22px] font-bold text-cream">App permissions</Text>
         <MicrophonePermissionCard {...microphone} />
         <Text className="mt-[22px] font-bold text-cream">Change password</Text>
