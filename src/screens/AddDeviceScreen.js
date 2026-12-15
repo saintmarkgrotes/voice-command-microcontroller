@@ -17,7 +17,7 @@ export default function AddDeviceScreen({ navigation }) {
   return (
     <Screen scroll>
       <View className="flex-row items-center gap-3.5">
-        <IconButton icon="back" label="Back" onPress={() => navigation.navigate("Home")} />
+        <IconButton icon="back" label="Back" onPress={() => navigation.goBack()} />
         <Text accessibilityRole="header" className="text-[22px] font-extrabold text-cream">
           Add device
         </Text>
