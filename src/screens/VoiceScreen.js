@@ -1,6 +1,7 @@
 import { View } from "react-native";
 
 import Card from "../components/Card";
+import ControlButton from "../components/ControlButton";
 import Icon from "../components/Icon";
 import IconButton from "../components/IconButton";
 import Screen from "../components/Screen";
@@ -115,6 +116,11 @@ export default function VoiceScreen({ navigation }) {
           ))}
         </View>
       )}
+      {feedback?.code === "PERMISSION_DENIED" && !voice.isListening ? (
+        <View className="mt-4">
+          <ControlButton label="Manage microphone permission" onPress={() => navigation.navigate("Tabs", { screen: "Settings" })} />
+        </View>
+      ) : null}
     </Screen>
   );
 }
