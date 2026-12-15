@@ -4,3 +4,6 @@ venv/
 __pycache__/
 .pytest_cache/
 tests/
+instance/
+*.sqlite3
+*.sqlite3-*
