@@ -161,6 +161,12 @@ viewer's command is refused with 403 before its content is even looked at, and a
 request never changes device state or produces an encrypted payload. The app also disables
 the controls for viewers, but the backend is the authority.
 
+Room creation and edits require the admin role on the backend; viewers can only read
+the shared layout. Room names, limits, and device IDs are validated before storage.
+Assignments use a SQLite transaction and affect only the edited room. Devices may be shared across rooms.
+Room edits never issue device commands. The room layout uses the same persistent database
+and backup requirements as credentials.
+
 ## 10. Rate limiting
 
 - **Login:** 5 failed attempts in 5 minutes lock the client IP and the username. While locked,
@@ -197,6 +203,7 @@ the controls for viewers, but the backend is the authority.
 - Login, password-change success, and status responses use `Cache-Control: no-store`.
 
 ## 13. On the phone
+
 
 - The login token is stored with `expo-secure-store` (iOS Keychain / Android Keystore),
   **never** in AsyncStorage, which is plain text. Without SecureStore (Expo web) the session is
