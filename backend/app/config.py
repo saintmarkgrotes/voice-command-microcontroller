@@ -22,7 +22,10 @@ class Config:
     CORS_ORIGINS = _parse_origins(os.getenv("CORS_ORIGINS", "*"))
 
     # Commands are tiny; reject oversized bodies (Flask answers 413).
-    MAX_CONTENT_LENGTH = 4096
+    MAX_CONTENT_LENGTH = 65536  # Signed checkout webhooks include payment details.
+    PAYMONGO_SECRET_KEY = os.getenv("PAYMONGO_SECRET_KEY", "")
+    PAYMONGO_WEBHOOK_SECRET = os.getenv("PAYMONGO_WEBHOOK_SECRET", "")
+    PAYMENT_RETURN_URL = os.getenv("PAYMENT_RETURN_URL", "")
 
     # Secrets: only ever read from the environment.
     AES_SECRET_KEY = os.getenv("AES_SECRET_KEY", "")  # 64 hex characters

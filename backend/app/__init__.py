@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, request, abort
 from flask_cors import CORS
 
 from app.config import Config
@@ -8,6 +8,8 @@ from app.routes.commands import commands_bp
 from app.routes.health import health_bp
 from app.routes.status import status_bp
 from app.routes.rooms import rooms_bp
+from app.routes.home_plan import home_plan_bp
+from app.services.home_plan_service import HomePlanService, PayMongo
 from app.security.authentication import AuthConfigError, AuthService, parse_users
 from app.security.rate_limit import RateLimiter
 from app.services.command_service import CommandService
@@ -22,6 +24,11 @@ from app.services.room_service import RoomService
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    @app.before_request
+    def limit_non_payment_bodies():
+        if request.path != "/api/payments/paymongo/webhook" and (request.content_length or 0) > 4096:
+            abort(413)
 
     # Fail fast: never run with missing or malformed security configuration.
     try:
@@ -45,6 +52,8 @@ def create_app(config_class=Config):
         raise RuntimeError(f"Authentication is not configured: {error}") from None
 
     device_state_service = DeviceStateService()
+    app.extensions["home_plan_service"] = HomePlanService(app.config["AUTH_DB_PATH"], PayMongo(app.config))
+    app.extensions["billing_limiter"] = RateLimiter(20, 60)
     app.extensions["room_service"] = RoomService(app.config["AUTH_DB_PATH"])
 
     app.extensions["encryption_service"] = encryption_service
@@ -75,5 +84,6 @@ def create_app(config_class=Config):
     app.register_blueprint(commands_bp, url_prefix="/api")
     app.register_blueprint(status_bp, url_prefix="/api")
     app.register_blueprint(rooms_bp, url_prefix="/api")
+    app.register_blueprint(home_plan_bp, url_prefix="/api")
 
     return app

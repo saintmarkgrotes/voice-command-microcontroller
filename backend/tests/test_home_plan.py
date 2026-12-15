@@ -1,0 +1,130 @@
+import hashlib
+import hmac
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock
+
+import pytest
+from app.services.home_plan_service import HomePlanService, PayMongo
+from app.errors import ApiError
+
+
+def provider_for(app):
+    service = app.extensions["home_plan_service"]
+    provider = Mock(ready=True, live=False)
+    provider.create.side_effect = lambda reference: {
+        "id": "cs_test", "attributes": {"checkout_url": "https://checkout.paymongo.com/test"}}
+    service.provider = provider
+    return service, provider
+
+
+def payment(service, **changes):
+    with service.connect() as db:
+        reference = db.execute("SELECT reference FROM home_checkout").fetchone()[0]
+    attrs = {"amount": 9900, "currency": "PHP", "status": "paid"}
+    attrs.update(changes)
+    return {"id": "cs_test", "attributes": {"livemode": False, "reference_number": reference,
+            "payments": [{"attributes": attrs}]}}
+
+
+def test_free_limit_and_roles(client, viewer_client, anonymous_client):
+    assert anonymous_client.get("/api/home-plan").status_code == 401
+    plan = client.get("/api/home-plan").json["plan"]
+    assert len(plan["devices"]) == 4 and plan["device_limit"] == 4
+    assert plan["price_centavos"] == 9900
+    assert client.post("/api/home-devices", json={"name": "Temperature", "kind": "sensor"}).status_code == 403
+    assert viewer_client.post("/api/home-plan/checkout").status_code == 403
+    assert viewer_client.post("/api/home-devices", json={"name": "Extra", "kind": "fan"}).status_code == 403
+
+
+def test_verified_payment_unlocks_shared_home_and_persists(app, client, viewer_client):
+    service, provider = provider_for(app)
+    response = client.post("/api/home-plan/checkout", json={"amount": 1, "unlimited": True})
+    assert response.status_code == 200
+    provider.retrieve.return_value = payment(service)
+    assert client.post("/api/home-plan/refresh").json["plan"]["unlimited"] is True
+    assert viewer_client.get("/api/home-plan").json["plan"]["unlimited"] is True
+    assert client.post("/api/home-devices", json={"name": "Temperature", "kind": "sensor"}).status_code == 201
+    assert client.post("/api/home-devices", json={"name": "Second fan", "kind": "fan"}).status_code == 201
+    restored = HomePlanService(service.path, provider)
+    assert restored.status()["unlimited"] and len(restored.status()["devices"]) == 6
+    assert client.post("/api/home-plan/checkout").status_code == 409
+
+
+@pytest.mark.parametrize("change", [{"amount": 1}, {"currency": "USD"}, {"status": "pending"}, {"amount_refunded": 9900}])
+def test_invalid_or_unpaid_payment_never_unlocks(app, client, change):
+    service, provider = provider_for(app)
+    client.post("/api/home-plan/checkout")
+    provider.retrieve.return_value = payment(service, **change)
+    assert client.post("/api/home-plan/refresh").json["plan"]["unlimited"] is False
+
+
+def test_checkout_reused_and_unknown_sessions_rejected(app, client):
+    service, provider = provider_for(app)
+    client.post("/api/home-plan/checkout")
+    provider.retrieve.return_value = payment(service, status="pending")
+    assert client.post("/api/home-plan/checkout").status_code == 200
+    assert provider.create.call_count == 1
+    forged = payment(service)
+    forged["id"] = "cs_unknown"
+    service.accept(forged)
+    assert not service.status()["unlimited"]
+    forged["id"] = "cs_test"
+    forged["attributes"]["livemode"] = True
+    service.accept(forged)
+    assert not service.status()["unlimited"]
+
+
+def test_atomic_limit(app):
+    service, _ = provider_for(app)
+    with service.connect() as db:
+        db.execute("DELETE FROM home_inventory WHERE id='pump'")
+    def add(number):
+        try:
+            service.add_device({"name": f"Sensor {number}", "kind": "sensor"})
+            return True
+        except ApiError:
+            return False
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sum(pool.map(add, [1, 2])) == 1
+    assert len(service.status()["devices"]) == 4
+
+
+def test_signature_and_production_configuration():
+    provider = PayMongo({"PAYMONGO_SECRET_KEY": "sk_test_example", "PAYMONGO_WEBHOOK_SECRET": "test-secret",
+                        "PAYMENT_RETURN_URL": "https://example.com/return", "APP_ENV": "development"})
+    raw = json.dumps({"data": {}}).encode()
+    timestamp = str(int(time.time()))
+    digest = hmac.new(b"test-secret", timestamp.encode() + b"." + raw, hashlib.sha256).hexdigest()
+    provider.verify_signature(raw, f"t={timestamp},te={digest},li=")
+    with pytest.raises(ApiError):
+        provider.verify_signature(raw + b" ", f"t={timestamp},te={digest},li=")
+    with pytest.raises(ApiError):
+        provider.verify_signature(raw, "t=1,te=bad")
+    assert not PayMongo({"APP_ENV": "production", "PAYMONGO_SECRET_KEY": "sk_test_example"}).ready
+
+
+def test_disabled_payments_and_unsigned_webhook(client):
+    assert client.post("/api/home-plan/checkout").status_code == 503
+    assert client.post("/api/payments/paymongo/webhook", json={"unlimited": True}).status_code == 401
+
+
+def test_ambiguous_creation_does_not_charge_again(app, client):
+    service, provider = provider_for(app)
+    provider.create.side_effect = ApiError("Unavailable", status_code=502)
+    assert client.post("/api/home-plan/checkout").status_code == 502
+    assert client.post("/api/home-plan/checkout").status_code == 409
+    assert provider.create.call_count == 1
+
+
+def test_refund_revokes_without_deleting_inventory(app, client):
+    service, provider = provider_for(app)
+    client.post("/api/home-plan/checkout")
+    provider.retrieve.return_value = payment(service)
+    client.post("/api/home-plan/refresh")
+    client.post("/api/home-devices", json={"name": "Sensor", "kind": "sensor"})
+    provider.retrieve.return_value = payment(service, refunds=[{"attributes": {"amount": 9900, "status": "succeeded"}}])
+    result = client.post("/api/home-plan/refresh").json["plan"]
+    assert not result["unlimited"] and len(result["devices"]) == 5
+    assert client.post("/api/home-devices", json={"name": "More", "kind": "sensor"}).status_code == 403
