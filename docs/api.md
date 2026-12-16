@@ -2,6 +2,9 @@
 
 ## Home plan and registration
 
+- `GET /payment-return`: public HTML page outside `/api`, for both completed
+  and cancelled checkout. Directs users to Settings → Check payment status;
+  ignores query parameters and never changes the home plan.
 - `GET /api/home-plan`: authenticated; returns `{success:true, plan:{unlimited,
   device_limit, devices:[{id,name,kind}], price_centavos:9900, currency:"PHP",
   payments_available, test_mode, payments_unavailable_reason}}`. Free limit is 4;

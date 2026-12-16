@@ -9,6 +9,7 @@ from app.routes.health import health_bp
 from app.routes.status import status_bp
 from app.routes.rooms import rooms_bp
 from app.routes.home_plan import home_plan_bp
+from app.routes.payment_return import payment_return_bp
 from app.services.home_plan_service import HomePlanService, PayMongo
 from app.security.authentication import AuthConfigError, AuthService, parse_users
 from app.security.rate_limit import RateLimiter
@@ -85,5 +86,6 @@ def create_app(config_class=Config):
     app.register_blueprint(status_bp, url_prefix="/api")
     app.register_blueprint(rooms_bp, url_prefix="/api")
     app.register_blueprint(home_plan_bp, url_prefix="/api")
+    app.register_blueprint(payment_return_bp)
 
     return app

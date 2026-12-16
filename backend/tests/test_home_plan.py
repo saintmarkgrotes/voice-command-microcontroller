@@ -169,6 +169,15 @@ def test_configured_live_payments_enable_checkout(app_factory, monkeypatch):
     assert service.status()["unlimited"] is False
 
 
+def test_payment_return_is_public_and_never_grants_upgrade(anonymous_client, app):
+    response = anonymous_client.get("/payment-return?status=paid&unlimited=true")
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    assert b"Check payment status" in response.data
+    assert response.headers["Cache-Control"] == "no-store"
+    assert not app.extensions["home_plan_service"].status()["unlimited"]
+
+
 def test_ambiguous_creation_does_not_charge_again(app, client):
     service, provider = provider_for(app)
     provider.create.side_effect = ApiError("Unavailable", status_code=502)

@@ -22,6 +22,7 @@ working unlimited hardware-control service.
    on the backend only. See `backend/.env.example`. Never put keys in the app.
 3. The return URL must be a public HTTPS page you own. Tell customers to return
    to Luxora and tap **Check payment status**. Redirects never unlock the plan.
+   This backend serves that page at `https://YOUR_API/payment-return`.
 4. Register `https://YOUR_API/api/payments/paymongo/webhook` in PayMongo for
    `checkout_session.payment.paid`, `payment.refunded`, and `payment.refund.updated`.
    Copy that endpoint's signing secret into backend configuration.
