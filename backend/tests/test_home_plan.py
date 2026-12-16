@@ -110,6 +110,65 @@ def test_disabled_payments_and_unsigned_webhook(client):
     assert client.post("/api/payments/paymongo/webhook", json={"unlimited": True}).status_code == 401
 
 
+@pytest.mark.parametrize("overrides,reason", [
+    ({"PAYMONGO_SECRET_KEY": ""}, "API secret key is missing"),
+    ({"PAYMONGO_SECRET_KEY": "pk_live_example"}, "not a public key"),
+    ({"PAYMONGO_SECRET_KEY": "sk_test_example"}, "test key is configured"),
+    ({"PAYMONGO_WEBHOOK_SECRET": "   "}, "webhook signing secret is missing"),
+    ({"PAYMENT_RETURN_URL": "https://"}, "valid HTTPS"),
+    ({"PAYMENT_RETURN_URL": "http://example.com"}, "valid HTTPS"),
+    ({"PAYMENT_RETURN_URL": "https://[broken"}, "valid HTTPS"),
+])
+def test_payment_configuration_reports_safe_reason(app_factory, overrides, reason):
+    config = {"APP_ENV": "production", "PAYMONGO_SECRET_KEY": "sk_live_example",
+              "PAYMONGO_WEBHOOK_SECRET": "example-signing-secret",
+              "PAYMENT_RETURN_URL": "https://example.com/payment-return"}
+    config.update(overrides)
+    service = app_factory(**config).extensions["home_plan_service"]
+    plan = service.status()
+    assert plan["payments_available"] is False
+    assert reason in plan["payments_unavailable_reason"]
+    assert "example" not in json.dumps(plan)
+    with pytest.raises(ApiError) as error:
+        service.checkout()
+    assert error.value.code == "PAYMENTS_UNAVAILABLE"
+
+
+def test_payment_configuration_trims_surrounding_whitespace():
+    provider = PayMongo({"APP_ENV": "production", "PAYMONGO_SECRET_KEY": " sk_live_example\n",
+                         "PAYMONGO_WEBHOOK_SECRET": " example-signing-secret ",
+                         "PAYMENT_RETURN_URL": " https://example.com/payment-return "})
+    assert provider.ready
+    assert provider.unavailable_reason is None
+    assert provider.key == "sk_live_example"
+
+
+def test_development_test_payments_remain_available():
+    provider = PayMongo({"APP_ENV": "development", "PAYMONGO_SECRET_KEY": "sk_test_example",
+                         "PAYMONGO_WEBHOOK_SECRET": "example-signing-secret",
+                         "PAYMENT_RETURN_URL": "https://example.com/payment-return"})
+    assert provider.ready and not provider.live
+
+
+def test_configured_live_payments_enable_checkout(app_factory, monkeypatch):
+    app = app_factory(APP_ENV="production", PAYMONGO_SECRET_KEY="sk_live_example",
+                      PAYMONGO_WEBHOOK_SECRET="example-signing-secret",
+                      PAYMENT_RETURN_URL="https://example.com/payment-return")
+    service = app.extensions["home_plan_service"]
+    assert service.status()["payments_available"] is True
+    assert service.status()["test_mode"] is False
+    call = Mock(return_value={"id": "cs_example", "attributes": {
+        "checkout_url": "https://checkout.paymongo.com/example"}})
+    monkeypatch.setattr(service.provider, "call", call)
+    assert service.checkout() == "https://checkout.paymongo.com/example"
+    path, attributes = call.call_args.args
+    assert path == "checkout_sessions"
+    assert attributes["payment_method_types"] == ["gcash", "paymaya"]
+    assert attributes["line_items"][0]["amount"] == 9900
+    assert attributes["success_url"] == attributes["cancel_url"] == "https://example.com/payment-return"
+    assert service.status()["unlimited"] is False
+
+
 def test_ambiguous_creation_does_not_charge_again(app, client):
     service, provider = provider_for(app)
     provider.create.side_effect = ApiError("Unavailable", status_code=502)

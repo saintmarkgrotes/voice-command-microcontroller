@@ -4,7 +4,11 @@
 
 - `GET /api/home-plan`: authenticated; returns `{success:true, plan:{unlimited,
   device_limit, devices:[{id,name,kind}], price_centavos:9900, currency:"PHP",
-  payments_available, test_mode}}`. Free limit is 4; Unlimited limit is null.
+  payments_available, test_mode, payments_unavailable_reason}}`. Free limit is 4;
+  Unlimited limit is null. `payments_unavailable_reason` is null when configured,
+  otherwise a safe explanation of the first configuration blocker (missing or
+  wrong key type, test key in production, missing signing secret, invalid HTTPS
+  return URL). It never contains configured values.
 - `POST /api/home-plan/refresh`: authenticated; verifies locally recorded orders
   with PayMongo, returning the same plan shape. No client payment claims accepted.
 - `POST /api/home-plan/checkout`: admin; returns `{success:true, checkout_url}`.

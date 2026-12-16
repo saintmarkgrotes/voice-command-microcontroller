@@ -2,6 +2,11 @@
 
 ## Shared-home payments
 
+Authenticated plan responses expose only a fixed explanation of payment setup
+failures, never credential values or provider responses. The app shows these
+setup explanations to admins. Surrounding configuration whitespace is trimmed;
+public API keys and malformed HTTPS return URLs keep checkout disabled.
+
 PayMongo secrets stay on the backend. A successful browser redirect, screenshot,
 client paid flag, or checkout creation never grants Unlimited. The backend verifies
 the recorded session and reference against PayMongo, checking environment, exact

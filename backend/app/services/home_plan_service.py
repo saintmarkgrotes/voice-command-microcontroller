@@ -25,13 +25,28 @@ def has_refund(payment):
 
 class PayMongo:
     def __init__(self, config):
-        self.key = config.get("PAYMONGO_SECRET_KEY", "")
-        self.secret = config.get("PAYMONGO_WEBHOOK_SECRET", "")
-        self.return_url = config.get("PAYMENT_RETURN_URL", "")
+        self.key = config.get("PAYMONGO_SECRET_KEY", "").strip()
+        self.secret = config.get("PAYMONGO_WEBHOOK_SECRET", "").strip()
+        self.return_url = config.get("PAYMENT_RETURN_URL", "").strip()
         self.live = self.key.startswith("sk_live_")
-        self.ready = bool(self.key and self.secret and self.return_url.startswith("https://"))
-        if config.get("APP_ENV") == "production" and not self.live:
-            self.ready = False
+        self.unavailable_reason = None
+        if not self.key:
+            self.unavailable_reason = "The payment API secret key is missing on the server."
+        elif not self.live and not self.key.startswith("sk_test_"):
+            self.unavailable_reason = "The server needs a PayMongo secret key, not a public key."
+        elif config.get("APP_ENV", "production") == "production" and not self.live:
+            self.unavailable_reason = "The server requires a live PayMongo secret key; a test key is configured."
+        elif not self.secret:
+            self.unavailable_reason = "The payment webhook signing secret is missing on the server."
+        else:
+            try:
+                parsed = urlparse(self.return_url)
+                valid_url = parsed.scheme == "https" and bool(parsed.hostname) and not parsed.username and not parsed.password
+            except ValueError:
+                valid_url = False
+            if not valid_url:
+                self.unavailable_reason = "The server needs a valid HTTPS payment return URL."
+        self.ready = self.unavailable_reason is None
 
     def call(self, path, attributes=None):
         if not self.ready:
@@ -95,7 +110,8 @@ class HomePlanService:
             devices = [dict(zip(("id", "name", "kind"), row)) for row in db.execute("SELECT id,name,kind FROM home_inventory ORDER BY rowid")]
         return {"unlimited": unlimited, "device_limit": None if unlimited else FREE_LIMIT,
                 "devices": devices, "price_centavos": PRICE, "currency": "PHP",
-                "payments_available": self.provider.ready, "test_mode": not self.provider.live}
+                "payments_available": self.provider.ready, "test_mode": not self.provider.live,
+                "payments_unavailable_reason": None if self.provider.ready else self.provider.unavailable_reason}
 
     def add_device(self, data):
         if not isinstance(data, dict):
