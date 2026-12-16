@@ -35,6 +35,24 @@ working unlimited hardware-control service.
 7. Install a direct APK configured for the real HTTPS API (mock mode disabled).
    No native billing package or app-store billing integration is used.
 
+### Enabling an already configured merchant
+
+Payments enable automatically when the running backend has all three settings
+above. There is no separate app feature flag. Set them on Render as well as
+locally; local `.env` changes do not update Render. Redeploy/restart the backend
+after configuration changes, then tap **Check payment status** in Settings.
+Production requires a live secret key (`sk_live_`); test keys are accepted only
+outside production. The webhook signing secret is separate from the API key.
+The Render blueprint declares all three settings without storing their values.
+
+If the button is still disabled, check that the installed app targets this backend
+with `EXPO_PUBLIC_USE_MOCK_API=false`, all three settings are present, and the key
+matches the backend environment. Do not bypass the backend availability check.
+Settings shows admins the first configuration blocker returned by the backend,
+without exposing key values. Fix that setting, restart the backend, then check
+payment status again. Surrounding whitespace in the three payment settings is
+ignored. API public keys (`pk_`) cannot be used as the server's secret key.
+
 The backend uses PayMongo v1 hosted checkout with `gcash` and `paymaya`, fixes the
 amount at 9900 centavos, and accepts only a PayMongo HTTPS checkout URL. Existing
 pending sessions are reused. Payment verification checks the locally recorded
