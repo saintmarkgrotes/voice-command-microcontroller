@@ -17,6 +17,10 @@ class ConfigForTests(Config):
     TESTING = True
     DEBUG = False
     APP_ENV = "testing"
+    # Never inherit merchant credentials or contact PayMongo from unit tests.
+    PAYMONGO_SECRET_KEY = ""
+    PAYMONGO_WEBHOOK_SECRET = ""
+    PAYMENT_RETURN_URL = ""
     # Fixed test secrets. They protect nothing and are not real secrets.
     AES_SECRET_KEY = "0123456789abcdef" * 4
     JWT_SECRET_KEY = "test-jwt-secret-key-0123456789-abcdefghij"
