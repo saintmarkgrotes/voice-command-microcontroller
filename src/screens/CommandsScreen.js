@@ -42,15 +42,6 @@ export default function CommandsScreen({ navigation }) {
         <IconButton icon="plus" tone="line" label="Add device" disabled={!canControl} onPress={() => navigation.navigate("AddDevice")} />
       </View>
 
-      <Text className="mt-5 text-[11px] text-dim">Preview · wake word is not available yet</Text>
-      <Card className="mt-1 flex-row items-center justify-between px-4 py-3.5">
-        <View className="mr-3 flex-1">
-          <Text className="text-sm font-bold text-cream">Wake word</Text>
-          <Text className="mt-0.5 text-xs text-muted">“Hey Luxora” · on-device</Text>
-        </View>
-        <Text className="text-xs text-muted">Unavailable</Text>
-      </Card>
-
       <View className="mt-4">
         <ControlButton label="Open microphone" disabled={!canControl || isSending} onPress={() => navigation.navigate("Voice")} />
       </View>

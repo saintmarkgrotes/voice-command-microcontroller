@@ -43,11 +43,13 @@ test.each(["viewer", "sending", "listening"])("phrase controls are disabled whil
   expect(state.voice.submitTranscript).not.toHaveBeenCalled();
 });
 
-test("offline retry refreshes backend status and wake word is not a fake switch", async () => {
+test("offline retry refreshes backend status without a wake word preview", async () => {
   state.connection = "disconnected";
   await show();
   await fireEvent.press(screen.getByRole("button", { name: "Retry backend connection" }));
   expect(state.refresh).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("switch")).toBeNull();
-  expect(screen.getByText("Unavailable")).toBeTruthy();
+  expect(screen.queryByText(/wake word/i)).toBeNull();
+  expect(screen.queryByText(/Hey Luxora/)).toBeNull();
+  expect(screen.queryByText("Unavailable")).toBeNull();
 });
