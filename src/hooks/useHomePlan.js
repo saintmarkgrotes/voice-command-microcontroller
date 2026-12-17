@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Linking } from "react-native";
-import { addHomeDevice, checkPayment, getHomePlan, startCheckout } from "../services/homePlanService";
+import { addHomeDevice, checkPayment, getHomePlan, runHomeDevicePhrase, startCheckout } from "../services/homePlanService";
 
 export default function useHomePlan() {
   const [plan, setPlan] = useState(null);
@@ -40,6 +40,7 @@ export default function useHomePlan() {
   return {
     plan, busy, error, refresh,
     purchase: () => perform(async () => { await Linking.openURL(await startCheckout()); return null; }),
-    addDevice: (name, kind) => perform(() => addHomeDevice(name, kind)),
+    addDevice: (name, kind, phrases) => perform(() => addHomeDevice(name, kind, phrases)),
+    runPhrase: (phrase) => perform(() => runHomeDevicePhrase(phrase)),
   };
 }
