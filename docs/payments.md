@@ -6,9 +6,18 @@ devices count). A verified PHP 99.00 one-time payment removes the registration
 limit for every user of that home. Only admins can buy or register devices.
 There is no subscription and no client-side paid flag.
 
+Devices and sensors shows clickable Light, Fan, Door, Pump and Sensor cards.
+Unlocked homes open a registration form for the selected type. Locked homes open
+Settings with a payment prompt at the top and the selected type remembered.
+Checkout starts only when the admin taps the upgrade button. After server-verified
+payment, Continue registering returns to that type's form. New registrations
+require Unlimited on the backend too; Free includes the original four devices.
+
 ## Current hardware boundary
 
 Settings → Devices and sensors registers inventory, including generic sensors.
+Devices may have custom on/off phrases (open/close for doors), available for
+simulated control on the Voice commands screen. Sensors have no command phrases.
 Additional registrations do not yet pair hardware, appear as controllable room
 devices, or supply live sensor readings. The original four simulated controls
 continue to work. Firmware remains outside this repository. The registration UI
