@@ -125,8 +125,7 @@ class HomePlanService:
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             unlimited = db.execute("SELECT unlimited FROM home_plan WHERE id=1").fetchone()[0]
-            count = db.execute("SELECT COUNT(*) FROM home_inventory").fetchone()[0]
-            if not unlimited and count >= FREE_LIMIT:
+            if not unlimited:
                 raise ApiError("Your free home allows 4 devices or sensors. Upgrade in Settings.", code="DEVICE_LIMIT", status_code=403)
             if db.execute("SELECT 1 FROM home_inventory WHERE lower(name)=lower(?)", (name.strip(),)).fetchone():
                 raise BadRequestError("A device with this name already exists.", code="DEVICE_NAME_TAKEN")

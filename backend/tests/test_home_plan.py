@@ -76,19 +76,29 @@ def test_checkout_reused_and_unknown_sessions_rejected(app, client):
     assert not service.status()["unlimited"]
 
 
-def test_atomic_limit(app):
+def test_registration_requires_upgrade_even_if_inventory_has_space(app):
     service, _ = provider_for(app)
     with service.connect() as db:
         db.execute("DELETE FROM home_inventory WHERE id='pump'")
+    with pytest.raises(ApiError) as error:
+        service.add_device({"name": "Sensor", "kind": "sensor"})
+    assert error.value.code == "DEVICE_LIMIT"
+    assert len(service.status()["devices"]) == 3
+
+
+def test_concurrent_registration_cannot_duplicate_device_names(app):
+    service, _ = provider_for(app)
+    with service.connect() as db:
+        db.execute("UPDATE home_plan SET unlimited=1")
     def add(number):
         try:
-            service.add_device({"name": f"Sensor {number}", "kind": "sensor"})
+            service.add_device({"name": "Sensor", "kind": "sensor"})
             return True
         except ApiError:
             return False
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sum(pool.map(add, [1, 2])) == 1
-    assert len(service.status()["devices"]) == 4
+    assert len(service.status()["devices"]) == 5
 
 
 def test_signature_and_production_configuration():
