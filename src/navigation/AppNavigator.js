@@ -6,6 +6,7 @@ import FloatingTabBar from "../components/FloatingTabBar";
 import { useAuth } from "../context/AuthContext";
 import { DevicesProvider } from "../context/DevicesContext";
 import AddDeviceScreen from "../screens/AddDeviceScreen";
+import RegisterDeviceScreen from "../screens/RegisterDeviceScreen";
 import CommandsScreen from "../screens/CommandsScreen";
 import HomeScreen from "../screens/HomeScreen";
 import LoginScreen from "../screens/LoginScreen";
@@ -54,6 +55,7 @@ function SignedInNavigator() {
         <Stack.Screen name="Scenes" component={ScenesScreen} />
         <Stack.Screen name="EditRoom" component={EditRoomScreen} />
         <Stack.Screen name="AddDevice" component={AddDeviceScreen} />
+        <Stack.Screen name="RegisterDevice" component={RegisterDeviceScreen} />
         <Stack.Screen
           name="Voice"
           component={VoiceScreen}
