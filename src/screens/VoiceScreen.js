@@ -16,6 +16,7 @@ const TRY_SAYING = ["turn on the light", "turn off the fan", "close the door"];
 
 // "Fan turned off", "Door closed": built from the command the parser understood.
 function describeCommand(command) {
+  if (command?.simulated) return `${command.name}: ${command.action}`;
   const { device, resultState } = COMMAND_DEFINITIONS[command];
   const name = DEVICE_CONFIG[device].name;
   return resultState === "on" || resultState === "off"
@@ -93,8 +94,8 @@ export default function VoiceScreen({ navigation }) {
             {feedback.ok ? (
               <Text className="mt-0.5 text-xs text-muted">
                 {sent
-                  ? "Sent to the backend · encrypted"
-                  : lastResult && !lastResult.ok
+                  ? lastResult.simulated ? "Simulated device updated" : "Sent to the backend · encrypted"
+                  : isSending ? "Sending…" : lastResult && !lastResult.ok
                     ? lastResult.message
                     : "Sending…"}
               </Text>
