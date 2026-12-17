@@ -7,6 +7,7 @@ import { VOICE_ERROR_CODES } from "../services/voice/commandParser";
 const FALLBACK = "⚠️ I couldn't understand that. Please try again.";
 
 const MESSAGES = {
+  INVENTORY_UNAVAILABLE: "Device commands are still loading. Refresh registered devices and try again.",
   [VOICE_ERROR_CODES.EMPTY_TRANSCRIPT]:
     "⚠️ I didn't catch that. Please try again.",
   [VOICE_ERROR_CODES.TOO_LONG]:
