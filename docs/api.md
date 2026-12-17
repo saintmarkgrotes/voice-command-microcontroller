@@ -6,7 +6,7 @@
   and cancelled checkout. Directs users to Settings → Check payment status;
   ignores query parameters and never changes the home plan.
 - `GET /api/home-plan`: authenticated; returns `{success:true, plan:{unlimited,
-  device_limit, devices:[{id,name,kind}], price_centavos:9900, currency:"PHP",
+  device_limit, devices:[{id,name,kind,on_phrase,off_phrase,state}], price_centavos:9900, currency:"PHP",
   payments_available, test_mode, payments_unavailable_reason}}`. Free limit is 4;
   Unlimited limit is null. `payments_unavailable_reason` is null when configured,
   otherwise a safe explanation of the first configuration blocker (missing or
@@ -16,16 +16,37 @@
   with PayMongo, returning the same plan shape. No client payment claims accepted.
 - `POST /api/home-plan/checkout`: admin; returns `{success:true, checkout_url}`.
   Price is fixed server-side; supplied request fields cannot change it.
-- `POST /api/home-devices`: admin; `{name,kind}` registers inventory, returns the
+- `POST /api/home-devices`: admin; `{name,kind,on_phrase?,off_phrase?}` registers inventory, returns the
   plan shape with status 201. Name: trimmed 1–50 characters, unique ignoring case.
   Kind: light, fan, door, pump, sensor. Existing four simulated devices count.
-  Registration does not pair hardware or extend the existing command protocol.
+  New registrations require the backend-verified Unlimited upgrade, otherwise
+  return 403 `DEVICE_LIMIT`. The four built-in devices remain included on Free.
+  Optional command phrases must both be blank/omitted or both be strings of
+  1–100 trimmed characters. Sensors cannot have phrases. Each phrase must contain
+  a distinctive word outside the built-in device/action/filler vocabulary.
+  Negations, questions, conditions, multiple device types and conflicting actions
+  are refused. Phrases must be unique across actions and devices after lowercasing,
+  removing apostrophes and replacing non-ASCII-alphanumeric runs with spaces.
+  Stored display text is trimmed. Blank phrases are returned as empty strings.
+  New light/fan/pump states start `off`; door states start `closed`; sensors,
+  legacy inventory and the four built-in inventory entries have `state:null`.
+  Existing inventory migrates without losing records. Phrases and simulated states
+  persist in SQLite. Registration does not pair hardware or extend the ESP32 protocol.
+- `POST /api/home-devices/simulate`: admin; `{phrase}` executes one exact normalized
+  registered phrase and returns the updated plan. The backend derives the target
+  and action from saved phrases, ignoring client-supplied IDs/states. On/off phrases
+  produce `on`/`off` for light/fan/pump and `open`/`closed` for doors. Missing or
+  ambiguous matches return 400 `INVALID_DEVICE_PHRASE`; unsafe/invalid text returns
+  400 `INVALID_REQUEST`. No failed request changes state. This uses the existing
+  per-user command rate limit and does not require an active Unlimited entitlement
+  to control previously registered devices. It changes only registered simulation
+  state, without generating an encrypted hardware payload or changing built-in controls.
 - `POST /api/payments/paymongo/webhook`: public but requires PayMongo HMAC signature
   and timestamp within 300 seconds. Successful handling returns `{success:true}`.
   Body limit 64 KiB; other endpoints remain limited to 4 KiB.
 - Plan and checkout responses use `Cache-Control: no-store`. Checkout, refresh,
   and registration each allow 20 requests/minute per shared home.
-- Errors: 400 `INVALID_REQUEST`, `DEVICE_NAME_TAKEN`; 401 `UNAUTHORIZED`,
+- Errors: 400 `INVALID_REQUEST`, `DEVICE_NAME_TAKEN`, `DEVICE_PHRASE_TAKEN`, `INVALID_DEVICE_PHRASE`; 401 `UNAUTHORIZED`,
   `INVALID_SIGNATURE`; 403 `FORBIDDEN`, `DEVICE_LIMIT`; 409 `ALREADY_UPGRADED`,
   `CHECKOUT_PENDING`; 429 `RATE_LIMITED`; 502 `PAYMENT_PROVIDER_ERROR`;
   503 `PAYMENTS_UNAVAILABLE`. Generic existing error envelopes apply.
