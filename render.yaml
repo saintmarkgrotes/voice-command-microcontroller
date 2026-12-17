@@ -28,3 +28,6 @@ services:
         sync: false
       - key: PAYMENT_RETURN_URL
         sync: false
+      # Private test-mode demos only (sk_test_ key). Delete this before taking real payments.
+      - key: PAYMONGO_ALLOW_TEST_KEY
+        value: "true"
