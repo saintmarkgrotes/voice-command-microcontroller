@@ -119,6 +119,16 @@ refuses to start with missing or weak secrets; every failure goes through `error
 
 ## 5. Main flows
 
+Registered devices may have optional custom on/off voice phrases (open/close for
+doors). `DevicesProvider` shares `useHomePlan` with registration, Settings and voice
+screens. The parser resolves an exact normalized alias to a registered command
+object; `sendCommand` routes it through the home-plan service/API to
+`POST /api/home-devices/simulate`. The backend independently resolves the phrase
+and persists its simulated state. The four built-in commands keep their existing
+encrypted path. Unknown distinctive phrases are refused rather than falling back
+to a different built-in device; voice waits for inventory to load. See `api.md`
+for phrase rules and simulation limits.
+
 **Sign in**
 
 ```text
