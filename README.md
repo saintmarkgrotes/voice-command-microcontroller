@@ -12,8 +12,8 @@ ready for an ESP32 microcontroller to receive.
 
 - **Home plan in Settings**: four registered devices/sensors free, or a PHP 99
   one-time shared-home upgrade through PayMongo GCash/Maya (direct APK/web).
-  Merchant setup is required. Additional registrations are inventory only until
-  hardware integration is built. See [payments setup](docs/payments.md).
+  Merchant setup is required. Additional registrations support custom phrases and
+  simulated control; hardware integration is not built. See [payments setup](docs/payments.md).
 
 - Control a **light, fan, door and water pump** (on/off, open/close) from a dashboard.
 - **Voice commands**: say or type "turn on the light"; unclear or risky phrases such as
@@ -173,6 +173,19 @@ the persistent disk described above. Pull down on Home or a room to load changes
 another phone. Demo mode supports the same editing flow, but resets when the app reloads.
 
 ## Voice commands
+
+Open **Devices and sensors** and tap Light, Fan, Door, Pump or Sensor to register
+that type. Homes without the Unlimited upgrade open Settings with the payment
+prompt. After payment is verified, tap **Continue registering**. Free includes
+the original four devices; registering additional devices requires the upgrade.
+
+When registering a device, optionally enter both **Turn on command** and **Turn off
+command** (Open/Close for doors). Include a unique name, such as "turn on the desk
+lamp" and "turn off the desk lamp". Saved phrases appear under Voice commands:
+tap one or say it into the microphone to update that registered device's simulated
+state. Matching ignores case and punctuation but otherwise requires the exact
+phrase. Duplicate, negated, conditional or ambiguous phrases are refused. Sensors
+do not have command phrases. Existing registration limits still apply.
 
 Say or type short phrases. Examples that work:
 
