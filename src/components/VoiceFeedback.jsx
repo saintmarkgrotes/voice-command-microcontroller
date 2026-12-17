@@ -21,7 +21,8 @@ export default function VoiceFeedback({ feedback }) {
           feedback.ok ? "text-emerald-400" : "text-amber-400"
         }`}
       >
-        {feedback.ok ? `✓ Understood: ${feedback.command}` : feedback.message}
+        {feedback.ok ? `✓ Understood: ${feedback.command?.simulated
+          ? `${feedback.command.name}: ${feedback.command.action}` : feedback.command}` : feedback.message}
       </Text>
     </View>
   );
