@@ -24,6 +24,14 @@ test("phrase taps use the existing voice parser and command flow", async () => {
   expect(state.voice.submitTranscript).toHaveBeenCalledWith("turn on the light");
 });
 
+test("registered phrases show their simulated state and use the shared voice flow", async () => {
+  state.homePlan = { plan: { devices: [{ id: "desk", name: "Desk lamp", state: "off", on_phrase: "desk on", off_phrase: "desk off" }] }, refresh: jest.fn() };
+  await show();
+  expect(screen.getByText("Simulated state: off")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Run command: desk on" }));
+  expect(state.voice.submitTranscript).toHaveBeenCalledWith("desk on");
+});
+
 test("microphone and device buttons open their screens", async () => {
   await show();
   await fireEvent.press(screen.getByRole("button", { name: "Open microphone" }));

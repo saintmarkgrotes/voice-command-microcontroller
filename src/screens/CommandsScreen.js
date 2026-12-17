@@ -28,7 +28,7 @@ function HealthRow({ name, detail, status, onPress }) {
 }
 
 export default function CommandsScreen({ navigation }) {
-  const { devices, connection, lastResult, isMockMode, refresh, voice, isSending } = useDevicesContext();
+  const { devices, connection, lastResult, isMockMode, refresh, voice, isSending, homePlan } = useDevicesContext();
   const { canControl } = useAuth();
   const disabled = !canControl || isSending || voice.isListening;
   const online = connection === "connected";
@@ -65,6 +65,23 @@ export default function CommandsScreen({ navigation }) {
         )),
       )}
 
+      {homePlan?.plan?.devices.filter((device) => device.on_phrase).map((device) => (
+        <Card key={device.id} className="mt-3 p-4">
+          <Text className="font-bold text-cream">{device.name}</Text>
+          <Text className="mt-1 text-xs text-muted">Simulated state: {device.state}</Text>
+          {[device.on_phrase, device.off_phrase].map((phrase) => (
+            <Pressable key={phrase} onPress={() => voice.submitTranscript(phrase)} disabled={disabled}
+              accessibilityRole="button" accessibilityLabel={`Run command: ${phrase}`}
+              accessibilityState={{ disabled: Boolean(disabled) }}
+              className={`mt-3 rounded-xl bg-raised px-4 py-3 active:opacity-70 ${disabled ? "opacity-50" : ""}`}>
+              <Text className="text-sm text-cream">{phrase}</Text>
+            </Pressable>
+          ))}
+        </Card>
+      ))}
+      {homePlan?.error ? <Text accessibilityRole="alert" className="mt-3 text-rose-300">{homePlan.error}</Text> : null}
+      {homePlan ? <View className="mt-4"><ControlButton label="Refresh registered devices" onPress={homePlan.refresh} disabled={homePlan.busy} /></View> : null}
+
       <Text className="mt-[22px] font-bold text-cream">System health</Text>
       <HealthRow
         name="Backend"
@@ -72,12 +89,14 @@ export default function CommandsScreen({ navigation }) {
         status={online ? "OK" : "Retry"}
         onPress={online ? undefined : refresh}
       />
-      <HealthRow name="Security" detail="Commands encrypted with AES-GCM" status="OK" />
+      <HealthRow name="Security" detail="Built-in commands encrypted with AES-GCM" status="OK" />
       <HealthRow
         name="Last command"
         detail={
           lastResult?.ok
-            ? `${lastResult.command.command} · secured`
+            ? lastResult.simulated
+              ? `${lastResult.command.command.name} · simulated ${lastResult.command.command.action}`
+              : `${lastResult.command.command} · secured`
             : lastResult
               ? lastResult.message
               : voice.feedback
