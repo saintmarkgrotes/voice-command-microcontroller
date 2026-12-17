@@ -1,5 +1,19 @@
 # Security
 
+## Registered device simulation
+
+Custom voice phrases control only registered simulation state. Registration and
+simulation require admin authorization. The backend validates phrase length,
+normalization, uniqueness and conservative language rules; it resolves the saved
+phrase to a single target/action inside a SQLite write transaction. Simulation
+shares the existing per-user command rate limit. Requests cannot choose a target
+ID or resulting state. Phrase registration cannot override built-in commands.
+The app refuses unknown distinctive phrases instead of guessing a built-in device,
+and waits for inventory to load before accepting voice commands.
+This simulation endpoint produces no AES payload and does not send hardware commands;
+the UI labels its results as simulated. Existing `/api/commands` encryption and
+ESP32 test vectors are unchanged.
+
 ## Shared-home payments
 
 Authenticated plan responses expose only a fixed explanation of payment setup
@@ -13,8 +27,11 @@ the recorded session and reference against PayMongo, checking environment, exact
 PHP 9900-centavo amount and paid status. Webhooks require HMAC-SHA256 over the raw
 timestamp/body, constant-time signature comparison, and a five-minute tolerance;
 their contents trigger authenticated re-fetching rather than granting access.
-Inventory limit checks and inserts occur in one SQLite write transaction.
+Registration entitlement checks and inserts occur in one SQLite write transaction.
 Admin authorization applies to registration and checkout; viewers can read plans.
+New registrations also require the server-stored Unlimited entitlement inside the
+write transaction. Navigation parameters only select a device type/payment prompt;
+they cannot unlock registration. Checkout redirects still do not grant access.
 The entitlement is shared across the backend's home, not tied to one login.
 Retain the persistent database and use separate test/production databases.
 Checkout creation failures reserve the order until operator reconciliation to
