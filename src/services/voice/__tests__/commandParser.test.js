@@ -8,6 +8,30 @@ const ok = (command) => ({
 });
 const fail = (code) => ({ ok: false, code });
 
+describe("registered device phrases", () => {
+  const lamp = { id: "desk-id", name: "Desk lamp", kind: "light", on_phrase: "turn on the desk lamp", off_phrase: "turn off the desk lamp" };
+  test("an exact normalized alias targets its registered ID", () => {
+    const result = parseVoiceCommand("TURN ON THE DESK LAMP!", [lamp]);
+    expect(result).toMatchObject({ ok: true, device: "desk-id", command: { device: "desk-id", action: "on", simulated: true } });
+    expect(parseVoiceCommand(lamp.off_phrase, [lamp]).command.action).toBe("off");
+  });
+  test.each(["don't turn on the desk lamp", "is the desk lamp on", "turn on the desk lamp if ready",
+    "turn on the desk lamp and fan", "turn on the desk lamp off", "turn on the desk light", "please turn on the desk lamp"])("refuses unsafe or non-exact phrase: %s", (phrase) => {
+    expect(parseVoiceCommand(phrase, [lamp]).ok).toBe(false);
+  });
+  test("duplicate aliases refuse instead of picking a device", () => {
+    expect(parseVoiceCommand(lamp.on_phrase, [lamp, { ...lamp, id: "another-id" }])).toEqual(fail(VOICE_ERROR_CODES.AMBIGUOUS_DEVICE));
+  });
+  test("standard built-in commands still work", () => {
+    expect(parseVoiceCommand("turn on the light", [lamp])).toEqual(ok("LIGHT_ON"));
+  });
+  test("arbitrary short aliases and door actions are supported", () => {
+    const door = { id: "garage", name: "Garage", kind: "door", on_phrase: "welcome home", off_phrase: "secure garage" };
+    expect(parseVoiceCommand("welcome home", [door]).command.action).toBe("open");
+    expect(parseVoiceCommand("secure garage", [door]).command.action).toBe("closed");
+  });
+});
+
 describe("voice parser: the 8 supported commands", () => {
   test.each([
     // the phrases listed in the project spec

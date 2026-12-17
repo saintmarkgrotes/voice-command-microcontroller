@@ -1,4 +1,5 @@
 import { COMMAND_TYPES } from "../../constants/commandTypes";
+import { hasCustomWords, registeredMatches } from "./registeredPhrases";
 import {
   ACTION_WORDS,
   DEVICE_WORDS,
@@ -10,7 +11,7 @@ import {
 
 // PARSER CONTRACT (any replacement, for example an NLP or AI parser, must follow it):
 //   parse(transcript: string) =>
-//     { ok: true,  command: <COMMAND_TYPES value>, device: <DEVICE_TYPES value> }
+//     { ok: true, command: <COMMAND_TYPES value or registered simulation object>, device: <device ID> }
 //     { ok: false, code: <VOICE_ERROR_CODES value> }
 // A parser only decides WHICH command was meant. It never talks to the network,
 // and the backend validates every command again.
@@ -61,7 +62,7 @@ function tokenize(transcript) {
   return text ? text.split(" ") : [];
 }
 
-export function parseVoiceCommand(transcript) {
+export function parseVoiceCommand(transcript, registeredDevices = []) {
   if (typeof transcript !== "string" || transcript.trim() === "") {
     return fail(VOICE_ERROR_CODES.EMPTY_TRANSCRIPT);
   }
@@ -84,19 +85,28 @@ export function parseVoiceCommand(transcript) {
     return fail(VOICE_ERROR_CODES.NOT_A_COMMAND);
   }
 
-  // Unknown words ("please", "the", "in the kitchen") are simply ignored.
   const devices = new Set();
   const actions = new Set();
   tokens.forEach((token) => {
     if (DEVICE_LOOKUP.has(token)) devices.add(DEVICE_LOOKUP.get(token));
     if (ACTION_LOOKUP.has(token)) actions.add(ACTION_LOOKUP.get(token));
   });
+  if (devices.size > 1) return fail(VOICE_ERROR_CODES.AMBIGUOUS_DEVICE);
+  if (actions.size > 1) return fail(VOICE_ERROR_CODES.AMBIGUOUS_ACTION);
 
+  const matches = registeredMatches(transcript, registeredDevices);
+  if (matches.length > 1) return fail(VOICE_ERROR_CODES.AMBIGUOUS_DEVICE);
+  if (matches.length === 1) {
+    return { ok: true, command: matches[0], device: matches[0].device };
+  }
+  // With inventory loaded, an unrecognized distinctive phrase must never fall
+  // through to the built-in parser and switch a different lamp/fan instead.
+  if (registeredDevices.length > 0 && hasCustomWords(transcript)) {
+    return fail(VOICE_ERROR_CODES.NO_DEVICE);
+  }
   if (devices.size === 0 && actions.size === 0) {
     return fail(VOICE_ERROR_CODES.NOT_A_COMMAND);
   }
-  if (devices.size > 1) return fail(VOICE_ERROR_CODES.AMBIGUOUS_DEVICE);
-  if (actions.size > 1) return fail(VOICE_ERROR_CODES.AMBIGUOUS_ACTION);
   if (devices.size === 0) return fail(VOICE_ERROR_CODES.NO_DEVICE);
   if (actions.size === 0) return fail(VOICE_ERROR_CODES.NO_ACTION);
 
