@@ -45,3 +45,36 @@ test("mock mode explains why password changes are unavailable", async () => {
   expect(screen.getByText("Password changes are available when signed in to a real account.")).toBeTruthy();
   expect(updatePassword).not.toHaveBeenCalled();
 });
+
+test("registration prompt offers checkout and resumes the selected type only after unlock", async () => {
+  const purchase = jest.fn();
+  const navigation = { navigate: jest.fn(), setParams: jest.fn() };
+  const homePlan = { plan: { unlimited: false, devices: [], payments_available: true }, purchase, refresh: jest.fn() };
+  useAuth.mockReturnValue({ user: { username: "admin", role: "admin" }, canControl: true, signOut });
+  useDevicesContext.mockImplementation(() => ({ homePlan }));
+  const view = () => <SafeAreaProvider initialMetrics={metrics}><SettingsScreen navigation={navigation} route={{ params: { registrationKind: "fan" } }} /></SafeAreaProvider>;
+  const { rerender } = await render(view());
+  expect(screen.getByText("Unlock device registration")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Continue registering fan" })).toBeNull();
+  expect(purchase).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole("button", { name: "Upgrade for ₱99 · GCash / Maya" }));
+  expect(purchase).toHaveBeenCalledTimes(1);
+  expect(navigation.navigate).not.toHaveBeenCalled();
+  homePlan.plan.unlimited = true;
+  await rerender(view());
+  expect(screen.queryByRole("button", { name: /Upgrade for/ })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Continue registering fan" }));
+  expect(navigation.setParams).toHaveBeenCalledWith({ registrationKind: undefined });
+  expect(navigation.navigate).toHaveBeenCalledWith("RegisterDevice", { kind: "fan" });
+});
+
+test("payment prompt can be dismissed without starting checkout", async () => {
+  const navigation = { setParams: jest.fn() };
+  const purchase = jest.fn();
+  useAuth.mockReturnValue({ user: { username: "admin" }, canControl: true, signOut });
+  useDevicesContext.mockReturnValue({ homePlan: { purchase, plan: { unlimited: false, devices: [], payments_available: true } } });
+  await render(<SafeAreaProvider initialMetrics={metrics}><SettingsScreen navigation={navigation} route={{ params: { registrationKind: "door" } }} /></SafeAreaProvider>);
+  await fireEvent.press(screen.getByRole("button", { name: "Dismiss registration prompt" }));
+  expect(navigation.setParams).toHaveBeenCalledWith({ registrationKind: undefined });
+  expect(purchase).not.toHaveBeenCalled();
+});
