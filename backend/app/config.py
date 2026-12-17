@@ -26,6 +26,8 @@ class Config:
     PAYMONGO_SECRET_KEY = os.getenv("PAYMONGO_SECRET_KEY", "")
     PAYMONGO_WEBHOOK_SECRET = os.getenv("PAYMONGO_WEBHOOK_SECRET", "")
     PAYMENT_RETURN_URL = os.getenv("PAYMENT_RETURN_URL", "")
+    # Private demo servers only: lets production mode accept sk_test_ keys. Never use with real customers.
+    PAYMONGO_ALLOW_TEST_KEY = os.getenv("PAYMONGO_ALLOW_TEST_KEY", "")
 
     # Secrets: only ever read from the environment.
     AES_SECRET_KEY = os.getenv("AES_SECRET_KEY", "")  # 64 hex characters

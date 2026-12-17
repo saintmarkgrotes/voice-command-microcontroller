@@ -30,11 +30,14 @@ class PayMongo:
         self.return_url = config.get("PAYMENT_RETURN_URL", "").strip()
         self.live = self.key.startswith("sk_live_")
         self.unavailable_reason = None
+        # Explicit opt-in for a PRIVATE demo server: lets production mode accept sk_test_ keys.
+        allow_test = str(config.get("PAYMONGO_ALLOW_TEST_KEY", "")).strip().lower() == "true" \
+            and self.key.startswith("sk_test_")
         if not self.key:
             self.unavailable_reason = "The payment API secret key is missing on the server."
         elif not self.live and not self.key.startswith("sk_test_"):
             self.unavailable_reason = "The server needs a PayMongo secret key, not a public key."
-        elif config.get("APP_ENV", "production") == "production" and not self.live:
+        elif config.get("APP_ENV", "production") == "production" and not self.live and not allow_test:
             self.unavailable_reason = "The server requires a live PayMongo secret key; a test key is configured."
         elif not self.secret:
             self.unavailable_reason = "The payment webhook signing secret is missing on the server."

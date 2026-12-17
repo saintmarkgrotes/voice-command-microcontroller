@@ -196,3 +196,17 @@ def test_refund_revokes_without_deleting_inventory(app, client):
     result = client.post("/api/home-plan/refresh").json["plan"]
     assert not result["unlimited"] and len(result["devices"]) == 5
     assert client.post("/api/home-devices", json={"name": "More", "kind": "sensor"}).status_code == 403
+
+
+@pytest.mark.parametrize("env,key,flag,ready", [
+    ("production", "sk_test_x", "", False),
+    ("production", "sk_test_x", "true", True),
+    ("production", "pk_test_x", "true", False),
+    ("production", "sk_live_x", "", True),
+    ("development", "sk_test_x", "", True),
+])
+def test_test_key_allowed_in_production_only_with_explicit_flag(env, key, flag, ready):
+    provider = PayMongo({"APP_ENV": env, "PAYMONGO_SECRET_KEY": key, "PAYMONGO_WEBHOOK_SECRET": "whsk_x",
+                         "PAYMENT_RETURN_URL": "https://example.com/return", "PAYMONGO_ALLOW_TEST_KEY": flag})
+    assert provider.ready is ready
+    assert provider.live is key.startswith("sk_live_")
