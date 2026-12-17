@@ -1,4 +1,4 @@
-import { createCheckout, fetchHomePlan, refreshHomePlan, registerHomeDevice } from "../api/homePlan";
+import { createCheckout, fetchHomePlan, refreshHomePlan, registerHomeDevice, simulateHomeDevice } from "../api/homePlan";
 
 function plan(body) {
   const value = body?.plan;
@@ -12,7 +12,9 @@ function plan(body) {
 
 export const getHomePlan = async () => plan(await fetchHomePlan());
 export const checkPayment = async () => plan(await refreshHomePlan());
-export const addHomeDevice = async (name, kind) => plan(await registerHomeDevice({ name, kind }));
+export const runHomeDevicePhrase = async (phrase) => plan(await simulateHomeDevice(phrase));
+export const addHomeDevice = async (name, kind, { on_phrase = "", off_phrase = "" } = {}) =>
+  plan(await registerHomeDevice({ name, kind, on_phrase, off_phrase }));
 export async function startCheckout() {
   const body = await createCheckout();
   if (body?.success !== true || !/^https:\/\/checkout\.paymongo\.com\//.test(body.checkout_url)) {
