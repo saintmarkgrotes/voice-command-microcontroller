@@ -21,6 +21,10 @@ Checkout creation failures reserve the order until operator reconciliation to
 avoid duplicate payments. Refund verification revokes the upgrade without deleting
 inventory. See [payments.md](payments.md) for configuration and release checks.
 
+`PAYMONGO_ALLOW_TEST_KEY=true` lets a production-mode server accept `sk_test_` keys only.
+It is for private demos: anyone with an admin login can unlock the plan with fake payments,
+so it must be unset for real customers.
+
 This document explains how the system protects device commands, why each choice was made,
 and, just as important, what is **not** protected yet.
 

@@ -42,7 +42,9 @@ above. There is no separate app feature flag. Set them on Render as well as
 locally; local `.env` changes do not update Render. Redeploy/restart the backend
 after configuration changes, then tap **Check payment status** in Settings.
 Production requires a live secret key (`sk_live_`); test keys are accepted only
-outside production. The webhook signing secret is separate from the API key.
+outside production, unless a private demo server sets `PAYMONGO_ALLOW_TEST_KEY=true`
+with an `sk_test_` key (checkout is labelled test and no money moves; remove the
+flag before real customers). The webhook signing secret is separate from the API key.
 The Render blueprint declares all three settings without storing their values.
 
 If the button is still disabled, check that the installed app targets this backend
