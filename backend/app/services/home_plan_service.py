@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 from app.constants import DEVICES
 from app.errors import ApiError, BadRequestError
+from app.services.device_phrases import normalize_phrase, validate_phrase
 
 PRICE = 9900  # PHP centavos, never accepted from the client.
 FREE_LIMIT = 4
@@ -99,10 +100,16 @@ class HomePlanService:
             db.execute("CREATE TABLE IF NOT EXISTS home_plan (id INTEGER PRIMARY KEY, unlimited INTEGER NOT NULL DEFAULT 0)")
             db.execute("INSERT OR IGNORE INTO home_plan VALUES (1, 0)")
             db.execute("CREATE TABLE IF NOT EXISTS home_inventory (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL)")
+            columns = {row[1] for row in db.execute("PRAGMA table_info(home_inventory)")}
+            for column in ("on_phrase", "off_phrase"):
+                if column not in columns:
+                    db.execute(f"ALTER TABLE home_inventory ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+            if "state" not in columns:
+                db.execute("ALTER TABLE home_inventory ADD COLUMN state TEXT")
             db.execute("CREATE TABLE IF NOT EXISTS home_checkout (reference TEXT PRIMARY KEY, session_id TEXT UNIQUE, url TEXT, status TEXT NOT NULL)")
             # Existing simulated devices count toward the free allowance.
             for device in DEVICES:
-                db.execute("INSERT OR IGNORE INTO home_inventory VALUES (?, ?, ?)", (device, device.title(), device))
+                db.execute("INSERT OR IGNORE INTO home_inventory (id,name,kind) VALUES (?, ?, ?)", (device, device.title(), device))
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=25)
@@ -110,7 +117,7 @@ class HomePlanService:
     def status(self):
         with closing(self.connect()) as db:
             unlimited = bool(db.execute("SELECT unlimited FROM home_plan WHERE id=1").fetchone()[0])
-            devices = [dict(zip(("id", "name", "kind"), row)) for row in db.execute("SELECT id,name,kind FROM home_inventory ORDER BY rowid")]
+            devices = [dict(zip(("id", "name", "kind", "on_phrase", "off_phrase", "state"), row)) for row in db.execute("SELECT id,name,kind,on_phrase,off_phrase,state FROM home_inventory ORDER BY rowid")]
         return {"unlimited": unlimited, "device_limit": None if unlimited else FREE_LIMIT,
                 "devices": devices, "price_centavos": PRICE, "currency": "PHP",
                 "payments_available": self.provider.ready, "test_mode": not self.provider.live,
@@ -122,6 +129,17 @@ class HomePlanService:
         name, kind = data.get("name"), data.get("kind")
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 50 or kind not in (*DEVICES, "sensor"):
             raise BadRequestError("Enter a name of 1–50 characters and a supported device type.")
+        phrases = [data.get(field, "") for field in ("on_phrase", "off_phrase")]
+        if any(not isinstance(phrase, str) or len(phrase.strip()) > 100 for phrase in phrases):
+            raise BadRequestError("Command phrases must be text of up to 100 characters.")
+        on_phrase, off_phrase = (phrase.strip() for phrase in phrases)
+        if bool(on_phrase) != bool(off_phrase):
+            raise BadRequestError("Enter both command phrases or leave both blank.")
+        normalized = [validate_phrase(phrase) for phrase in (on_phrase, off_phrase)] if on_phrase else []
+        if normalized and normalized[0] == normalized[1]:
+            raise BadRequestError("Use different phrases for each action.")
+        if kind == "sensor" and (on_phrase or off_phrase):
+            raise BadRequestError("Sensors do not support command phrases.")
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             unlimited = db.execute("SELECT unlimited FROM home_plan WHERE id=1").fetchone()[0]
@@ -129,7 +147,33 @@ class HomePlanService:
                 raise ApiError("Your free home allows 4 devices or sensors. Upgrade in Settings.", code="DEVICE_LIMIT", status_code=403)
             if db.execute("SELECT 1 FROM home_inventory WHERE lower(name)=lower(?)", (name.strip(),)).fetchone():
                 raise BadRequestError("A device with this name already exists.", code="DEVICE_NAME_TAKEN")
-            db.execute("INSERT INTO home_inventory VALUES (?, ?, ?)", (uuid.uuid4().hex, name.strip(), kind))
+            existing = {normalize_phrase(phrase) for row in db.execute("SELECT on_phrase,off_phrase FROM home_inventory") for phrase in row if phrase}
+            if existing.intersection(normalized):
+                raise BadRequestError("A command phrase is already assigned to another device.", code="DEVICE_PHRASE_TAKEN")
+            state = DEVICES[kind]["default_state"] if kind in DEVICES else None
+            db.execute("INSERT INTO home_inventory (id,name,kind,on_phrase,off_phrase,state) VALUES (?, ?, ?, ?, ?, ?)",
+                       (uuid.uuid4().hex, name.strip(), kind, on_phrase, off_phrase, state))
+        return self.status()
+
+    def simulate_phrase(self, data):
+        if not isinstance(data, dict):
+            raise BadRequestError()
+        phrase = validate_phrase(data.get("phrase"))
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            matches = []
+            for device_id, kind, on_phrase, off_phrase in db.execute("SELECT id,kind,on_phrase,off_phrase FROM home_inventory"):
+                for index, stored in enumerate((on_phrase, off_phrase)):
+                    if stored and normalize_phrase(stored) == phrase:
+                        matches.append((device_id, kind, index))
+            if len(matches) != 1:
+                raise BadRequestError("No unique registered command matches this phrase.", code="INVALID_DEVICE_PHRASE")
+            device_id, kind, index = matches[0]
+            if kind not in DEVICES or device_id in DEVICES:
+                raise BadRequestError("This device does not support registered simulation commands.")
+            # The server derives the action; client device IDs and states are never trusted.
+            state = (("open", "closed") if kind == "door" else ("on", "off"))[index]
+            db.execute("UPDATE home_inventory SET state=? WHERE id=?", (state, device_id))
         return self.status()
 
     def checkout(self):

@@ -1,4 +1,4 @@
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from app.security.authentication import require_auth
 from app.security.rate_limit import enforce_rate_limit
 
@@ -48,3 +48,10 @@ def add_device():
 def webhook():
     service().webhook(request.get_data(), request.headers.get("Paymongo-Signature", ""))
     return jsonify({"success": True})
+
+
+@home_plan_bp.post("/home-devices/simulate")
+@require_auth("admin")
+def simulate_device():
+    enforce_rate_limit(current_app.extensions["command_limiter"], f"user:{g.current_user.username}")
+    return reply(service().simulate_phrase(request.get_json(silent=True)))
