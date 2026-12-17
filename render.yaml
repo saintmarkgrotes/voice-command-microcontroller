@@ -11,7 +11,7 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: APP_ENV
-        value: production
+        value: development
       - key: CORS_ORIGINS
         value: "https://localhost"
       - key: ACCESS_TOKEN_TTL_SECONDS
